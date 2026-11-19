@@ -5,7 +5,7 @@ const {
   getRoleRecipientsInTransaction,
 } = require("./notification.service");
 const { activationState, buildEarlyMonitoringPolicy, shiftCalendarDate } = require("../utils/earlyMonitoring.util");
-const { parentForEventInTransaction, reportDetails } = require("./parentPlantingReport.service");
+const { parentForEventInTransaction, reportDetails, normalizeSubmission } = require("./parentPlantingReport.service");
 
 const {
   createVerificationLogInTransaction,
@@ -347,49 +347,12 @@ const toTimestampOrNull = (
 
 
 // --------------------------------
-// CREATE PLANTING REPORT
+// SHARED SUBMISSION VALIDATION
+//
+// Used by create and by the Requester correction (resubmit) path so
+// both apply identical distribution, site, event, GPS and photo rules.
 // --------------------------------
-async function createPlantingReport(data, files) {
-  const { idempotencyKey, ...payload } = data;
-  const { runWorkflow } = require("./evidenceWorkflow.service");
-  const fingerprintPayload = Object.fromEntries(["distributionId", "inventoryId", "siteId", "barangay",
-    "quantityPlanted", "plantingDate", "plantingLocation", "eventId", "eventName", "remarks",
-    "submittedByName", "submittedBySector", "submittedByContactNumber"].map(key => [key, payload[key]]));
-  return runWorkflow({ actor: { uid: data.participantId }, workflow: "planting-report",
-    key: idempotencyKey, payload: fingerprintPayload, files },
-  operation => createPlantingReportImpl({ ...payload, workflowOperation: operation }, files),
-  link => getPlantingReportById(link.recordId));
-}
-const createPlantingReportImpl = async (
-  data,
-  files
-) => {
-  // --------------------------------
-  // 1. VALIDATE PHOTO COUNT
-  // --------------------------------
-  const evidenceFiles =
-    Array.isArray(files)
-      ? files
-      : [];
-
-  if (
-    evidenceFiles.length === 0
-  ) {
-    throw new Error(
-      "At least one planting evidence photo is required."
-    );
-  }
-
-  if (
-    evidenceFiles.length >
-    MAX_EVIDENCE_PHOTOS
-  ) {
-    throw new Error(
-      "A maximum of 10 planting evidence photos is allowed."
-    );
-  }
-
-
+async function resolveSubmissionContext(data) {
   // --------------------------------
   // 2. GET DISTRIBUTION
   // --------------------------------
@@ -663,11 +626,12 @@ if (!linkedEvent?.sourceRequestId && quantityPlanted > quantityReleased) {
   throw new Error(`Quantity exceeds the remaining reportable quantity. Only ${quantityReleased} trees remain available for reporting.`);
 }
 
+  return { distribution, selectedDistributionItem, plantingDate, quantityPlanted, quantityReleased, requestedQuantity, site, siteLatitude, siteLongitude, savedCoverageRadiusMeters, hasSavedCoverageRadius, hasLegacySitePolygon, linkedEvent, submittedEventId, isOriginalRequester };
+}
 
-  // --------------------------------
-  // 12. VALIDATE ALL PHOTOS
-  // BEFORE SAVING ANYTHING
-  // --------------------------------
+async function prepareEvidencePhotos(data, evidenceFiles, context) {
+  const { site, siteLatitude, siteLongitude, savedCoverageRadiusMeters, hasSavedCoverageRadius,
+    hasLegacySitePolygon, submittedEventId } = context;
   const preparedPhotos = [];
 
   // Never trust client/device coordinates as planting-photo evidence.
@@ -913,15 +877,14 @@ if (!linkedEvent?.sourceRequestId && quantityPlanted > quantityReleased) {
     });
   }
 
+  return { preparedPhotos, captureEvidence, verificationTimestamp };
+}
 
-  // --------------------------------
-  // 13. BUILD REPORT-LEVEL
-  // VERIFICATION RESULT
-  // --------------------------------
+const collectSuspiciousFlags = (photos) => {
   const reportFlags =
     new Set();
 
-  preparedPhotos.forEach(
+  photos.forEach(
     (photo) => {
       (
         photo.suspiciousFlags ||
@@ -940,30 +903,19 @@ if (!linkedEvent?.sourceRequestId && quantityPlanted > quantityReleased) {
     Array.from(
       reportFlags
     );
+  return suspiciousFlags;
+};
 
-  const automatedStatus = automatedVerificationStatus(suspiciousFlags);
-  const submissionVerificationStatus = automatedStatus === "Passed Automated Check"
-    ? "Verified" : "Needs Review";
-  const submissionStaffReviewStatus = "Pending Review";
-
-
-  // --------------------------------
-  // 14. SAVE ALL PHOTOS
-  // --------------------------------
-  const uploadedPhotos = [];
-  const operation = data.workflowOperation;
-  let persisted = false;
-  const now = verificationTimestamp;
-
-  try {
+async function uploadPreparedPhotos({ preparedPhotos, operation, recordId, evidenceType, participantId, now }, uploadedPhotos) {
+  const data = { participantId };
     for (
       const preparedPhoto of
       preparedPhotos
     ) {
       const privateEvidence = operation ? await require("./evidenceWorkflow.service").workflow().upload(
         operation, uploadedPhotos.length, preparedPhoto.file, {
-          recordId: operation.targetId,
-          evidenceType: linkedEvent?.sourceRequestId ? "planting-contribution" : "planting-report",
+          recordId,
+          evidenceType,
           verification: {
             capturedAt: preparedPhoto.metadata.capturedAt || null,
             latitude: preparedPhoto.latitude,
@@ -1137,17 +1089,10 @@ if (!linkedEvent?.sourceRequestId && quantityPlanted > quantityReleased) {
             .automatedStatus,
       });
     }
+  return uploadedPhotos;
+}
 
-
-    // --------------------------------
-    // 15. BACKWARD-COMPATIBLE
-    // PRIMARY PHOTO
-    //
-    // Existing frontend can still
-    // read photoURL/photoPath/etc.
-    // until PlantingPage.jsx is
-    // updated to use photos[].
-    // --------------------------------
+const summarizeEvidencePhotos = (uploadedPhotos) => {
     const primaryPhoto =
       uploadedPhotos[0];
 
@@ -1219,6 +1164,119 @@ if (!linkedEvent?.sourceRequestId && quantityPlanted > quantityReleased) {
             ...validGpsDistances
           )
         : null;
+
+  return { primaryPhoto, photoLatitude, photoLongitude, photoTakenAt, siteGpsDistanceMeters,
+    allGpsMetadataPresent, allTimestampMetadataPresent, allGpsValid, siteGpsValid,
+    siteLocationStatus, allTimestampValid, maximumPhotoGpsDistance };
+};
+
+
+// --------------------------------
+// CREATE PLANTING REPORT
+// --------------------------------
+async function createPlantingReport(data, files) {
+  const { idempotencyKey, ...payload } = data;
+  const { runWorkflow } = require("./evidenceWorkflow.service");
+  const fingerprintPayload = Object.fromEntries(["distributionId", "inventoryId", "siteId", "barangay",
+    "quantityPlanted", "plantingDate", "plantingLocation", "eventId", "eventName", "remarks",
+    "submittedByName", "submittedBySector", "submittedByContactNumber"].map(key => [key, payload[key]]));
+  return runWorkflow({ actor: { uid: data.participantId }, workflow: "planting-report",
+    key: idempotencyKey, payload: fingerprintPayload, files },
+  operation => createPlantingReportImpl({ ...payload, workflowOperation: operation }, files),
+  link => getPlantingReportById(link.recordId));
+}
+const createPlantingReportImpl = async (
+  data,
+  files
+) => {
+  // --------------------------------
+  // 1. VALIDATE PHOTO COUNT
+  // --------------------------------
+  const evidenceFiles =
+    Array.isArray(files)
+      ? files
+      : [];
+
+  if (
+    evidenceFiles.length === 0
+  ) {
+    throw new Error(
+      "At least one planting evidence photo is required."
+    );
+  }
+
+  if (
+    evidenceFiles.length >
+    MAX_EVIDENCE_PHOTOS
+  ) {
+    throw new Error(
+      "A maximum of 10 planting evidence photos is allowed."
+    );
+  }
+
+
+  // Steps 2-11: distribution, date, quantity, site and event validation.
+  const {
+    distribution, selectedDistributionItem, quantityPlanted, quantityReleased, requestedQuantity,
+    site, siteLatitude, siteLongitude, savedCoverageRadiusMeters, hasSavedCoverageRadius,
+    hasLegacySitePolygon, linkedEvent, submittedEventId, isOriginalRequester,
+  } = await resolveSubmissionContext(data);
+
+  // Never trust client/device coordinates as planting-photo evidence.
+  const locationSource = PHOTO_EXIF_LOCATION_SOURCE;
+
+  // --------------------------------
+  // 12. VALIDATE ALL PHOTOS
+  // BEFORE SAVING ANYTHING
+  // --------------------------------
+  const { preparedPhotos, captureEvidence, verificationTimestamp } =
+    await prepareEvidencePhotos(data, evidenceFiles, {
+      site, siteLatitude, siteLongitude, savedCoverageRadiusMeters, hasSavedCoverageRadius,
+      hasLegacySitePolygon, submittedEventId,
+    });
+
+
+  // --------------------------------
+  // 13. BUILD REPORT-LEVEL
+  // VERIFICATION RESULT
+  // --------------------------------
+  const suspiciousFlags = collectSuspiciousFlags(preparedPhotos);
+
+  const automatedStatus = automatedVerificationStatus(suspiciousFlags);
+  const submissionVerificationStatus = automatedStatus === "Passed Automated Check"
+    ? "Verified" : "Needs Review";
+  const submissionStaffReviewStatus = "Pending Review";
+
+
+  // --------------------------------
+  // 14. SAVE ALL PHOTOS
+  // --------------------------------
+  const uploadedPhotos = [];
+  const operation = data.workflowOperation;
+  let persisted = false;
+  const now = verificationTimestamp;
+
+  try {
+    await uploadPreparedPhotos({
+      preparedPhotos, operation, recordId: operation?.targetId,
+      evidenceType: linkedEvent?.sourceRequestId ? "planting-contribution" : "planting-report",
+      participantId: data.participantId, now,
+    }, uploadedPhotos);
+
+
+    // --------------------------------
+    // 15. BACKWARD-COMPATIBLE
+    // PRIMARY PHOTO
+    //
+    // Existing frontend can still
+    // read photoURL/photoPath/etc.
+    // until PlantingPage.jsx is
+    // updated to use photos[].
+    // --------------------------------
+    const { primaryPhoto, photoLatitude, photoLongitude, photoTakenAt, siteGpsDistanceMeters,
+      allGpsMetadataPresent, allTimestampMetadataPresent, allGpsValid, siteGpsValid,
+      siteLocationStatus, allTimestampValid, maximumPhotoGpsDistance } =
+      summarizeEvidencePhotos(uploadedPhotos);
 
 
     // --------------------------------
@@ -1806,6 +1864,348 @@ if (!linkedEvent?.sourceRequestId && quantityPlanted > quantityReleased) {
 
 
 // --------------------------------
+// REQUESTER CORRECTION
+//
+// A submission Staff rejected is "returned for correction". Its owner may
+// edit and resubmit the SAME plantingContributions document: history is
+// appended, evidence is kept unless removed, and new photos pass exactly
+// the same validation pipeline as create.
+// --------------------------------
+const SUBMISSION_NOT_FOUND = "Planting report submission not found.";
+const RESUBMIT_NOT_OWNER = "You can only correct your own planting report submissions.";
+const RESUBMIT_NOT_RETURNED = "Only planting report submissions returned for correction can be resubmitted.";
+const RESUBMIT_REFERENCE_CHANGED = "Seedling request references cannot be changed when resubmitting a planting report.";
+const RESUBMIT_KEPT_PHOTOS_INVALID = "Kept evidence photos do not match this submission.";
+
+const assertResubmittable = (doc, participantId) => {
+  if (!doc.exists) throw new Error(SUBMISSION_NOT_FOUND);
+  const current = doc.data();
+  if ((current.contributorId || current.participantId) !== participantId) {
+    throw new Error(RESUBMIT_NOT_OWNER);
+  }
+  if (normalizeSubmission(current).staffReviewStatus !== "Rejected") {
+    throw new Error(RESUBMIT_NOT_RETURNED);
+  }
+  return current;
+};
+
+// keptPhotoHashes omitted => keep every existing photo. Otherwise it must be a
+// JSON array of this submission's own imageHash values. Original order is kept.
+const selectKeptPhotos = (value, currentPhotos) => {
+  if (value === undefined || value === null) return currentPhotos.slice();
+  let hashes;
+  try {
+    hashes = typeof value === "string" ? JSON.parse(value) : value;
+  } catch {
+    throw new Error(RESUBMIT_KEPT_PHOTOS_INVALID);
+  }
+  const currentHashes = new Set(currentPhotos.map((photo) => photo.imageHash).filter(Boolean));
+  if (!Array.isArray(hashes) || new Set(hashes).size !== hashes.length ||
+      hashes.some((hash) => typeof hash !== "string" || !currentHashes.has(hash))) {
+    throw new Error(RESUBMIT_KEPT_PHOTOS_INVALID);
+  }
+  const keep = new Set(hashes);
+  return currentPhotos.filter((photo) => keep.has(photo.imageHash));
+};
+
+async function resubmitPlantingReport(id, participantId, data, files) {
+  const { idempotencyKey, ...payload } = data;
+  const { runWorkflow } = require("./evidenceWorkflow.service");
+  const fingerprintPayload = Object.fromEntries(["quantityPlanted", "plantingDate", "siteId", "barangay",
+    "plantingLocation", "eventId", "eventName", "remarks", "keptPhotoHashes"].map((key) => [key, payload[key]]));
+  return runWorkflow({ actor: { uid: participantId }, workflow: "planting-report", target: String(id || ""),
+    key: idempotencyKey, payload: fingerprintPayload, files },
+  (operation) => resubmitPlantingReportImpl(id, participantId, { ...payload, workflowOperation: operation }, files),
+  (link) => getPlantingReportById(link.recordId));
+}
+
+const resubmitPlantingReportImpl = async (id, participantId, data, files) => {
+  if (typeof id !== "string" || !id.trim() || id.includes("/")) throw new Error(SUBMISSION_NOT_FOUND);
+  const newFiles = Array.isArray(files) ? files : [];
+  const contributionRef = contributionCollection.doc(id);
+  const current = assertResubmittable(await contributionRef.get(), participantId);
+
+  const keptPhotos = selectKeptPhotos(data.keptPhotoHashes,
+    Array.isArray(current.photos) ? current.photos : []);
+  const totalPhotos = keptPhotos.length + newFiles.length;
+  if (totalPhotos === 0) throw new Error("At least one planting evidence photo is required.");
+  if (totalPhotos > MAX_EVIDENCE_PHOTOS) throw new Error("A maximum of 10 planting evidence photos is allowed.");
+
+  // Seedling request references are fixed to the original submission.
+  const parentSnapshot = await reportRefFor(current.reportId).get();
+  if (!parentSnapshot.exists) throw new Error("Planting report not found.");
+  const parentRecord = parentSnapshot.data();
+  const fixedReferences = {
+    distributionId: current.distributionId || parentRecord.distributionId || current.requestId || "",
+    inventoryId: current.inventoryId || "",
+    species: current.species || "",
+  };
+  for (const [key, value] of Object.entries(fixedReferences)) {
+    const submitted = String(data[key] ?? "").trim();
+    if (submitted && submitted !== String(value)) throw new Error(RESUBMIT_REFERENCE_CHANGED);
+  }
+  const submittedEventId = String(data.eventId || current.eventId || "").trim();
+  if (submittedEventId !== String(current.eventId || "")) {
+    throw new Error("Selected event does not match the released distribution.");
+  }
+
+  const submission = {
+    ...data,
+    participantId,
+    distributionId: fixedReferences.distributionId,
+    inventoryId: fixedReferences.inventoryId,
+    eventId: submittedEventId,
+  };
+  // Same distribution / date / quantity / site / event validation as create.
+  const context = await resolveSubmissionContext(submission);
+  const { quantityPlanted, site, linkedEvent, savedCoverageRadiusMeters, hasSavedCoverageRadius } = context;
+  if (!linkedEvent?.sourceRequestId) {
+    throw new Error("Selected event does not match the released distribution.");
+  }
+
+  // Same GPS / municipality / site / duplicate validation as create, for NEW photos only.
+  // Kept photos keep their original stored objects untouched.
+  const { preparedPhotos, captureEvidence, verificationTimestamp } =
+    await prepareEvidencePhotos(submission, newFiles, context);
+
+  const uploadedPhotos = [];
+  const operation = data.workflowOperation;
+  const now = verificationTimestamp;
+  let persisted = false;
+  let parentId = current.reportId;
+
+  try {
+    await uploadPreparedPhotos({
+      preparedPhotos, operation, recordId: id, evidenceType: "planting-contribution",
+      participantId, now,
+    }, uploadedPhotos);
+
+    const photos = [...keptPhotos, ...uploadedPhotos];
+    const summary = summarizeEvidencePhotos(photos);
+    const suspiciousFlags = collectSuspiciousFlags(photos);
+    const automatedStatus = automatedVerificationStatus(suspiciousFlags);
+    const submissionVerificationStatus = automatedStatus === "Passed Automated Check"
+      ? "Verified" : "Needs Review";
+
+    await db.runTransaction(async (transaction) => {
+      const complete = operation ? await require("./evidenceWorkflow.service").workflow().prepareLink(transaction, operation) : null;
+      const consumeCaptures = await require("./evidenceCaptureSession.service").prepareConsumption(transaction, captureEvidence);
+      const staffRecipients = await getRoleRecipientsInTransaction(transaction, ["staff"]);
+      const latest = assertResubmittable(await transaction.get(contributionRef), participantId);
+      const latestHashes = new Set((latest.photos || []).map((photo) => photo.imageHash));
+      if (keptPhotos.some((photo) => !latestHashes.has(photo.imageHash))) {
+        throw new Error(RESUBMIT_KEPT_PHOTOS_INVALID);
+      }
+      parentId = latest.reportId;
+      const parentRef = reportRefFor(parentId);
+      const eventRef = db.collection(EVENT_COLLECTION).doc(latest.eventId);
+      const [eventDoc, parentDoc, ...hashDocs] = await Promise.all([
+        transaction.get(eventRef),
+        transaction.get(parentRef),
+        ...uploadedPhotos.map((photo) => transaction.get(evidenceHashCollection.doc(photo.imageHash))),
+      ]);
+      if (!eventDoc.exists) throw new Error("Selected planting event was not found.");
+      if (!parentDoc.exists) throw new Error("Planting report not found.");
+      const event = eventDoc.data();
+      const parent = parentDoc.data();
+      assertReportableEvent(event);
+      if (String(event.plantingSiteId || "") !== String(submission.siteId) ||
+          normalizeBarangay(event.barangay) !== normalizeBarangay(site.barangay)) {
+        throw new Error("The selected planting event does not match the selected site and barangay.");
+      }
+      const inventoryId = latest.inventoryId;
+      const currentAllocation = (event.seedlingItems || []).find((item) => item.inventoryId === inventoryId);
+      if (!event.allocationReleasedAt || !currentAllocation) {
+        throw new Error("Seedling tree item has not been released for this event.");
+      }
+      if (hashDocs.some((doc) => doc.exists)) {
+        throw new Error("Duplicate planting image detected.");
+      }
+      if (!["Draft", "Pending", "Pending Review", "Awaiting Submission", "Partial",
+        "Fully Reported — Awaiting Review", "Fully Reported â€” Awaiting Review"].includes(parent.verificationStatus)) {
+        throw new Error("This planting report has already been finalized.");
+      }
+
+      // rejectReport already released this submission's quantity, so the
+      // remaining amounts below include it.
+      const recordedForItem = Number(event.recordedSeedlingsByInventory?.[inventoryId] || 0);
+      const reserved = Number(event.pendingSeedlingsByInventory?.[inventoryId] || 0);
+      const itemRemaining = Math.max(0, Number(currentAllocation.quantity) - recordedForItem - reserved);
+      const totalReleased = Number(event.seedlingTotalQuantity || parent.quantityReleased || 0);
+      const previousActive = Number(parent.activeSubmittedQuantity ?? parent.quantityPlanted ?? 0);
+      const remaining = Math.min(itemRemaining, Math.max(0, totalReleased - previousActive));
+      if (quantityPlanted > remaining) {
+        throw new Error(`Quantity exceeds the remaining reportable quantity. Only ${remaining} trees remain available for reporting.`);
+      }
+
+      if (complete) complete({ collection: "plantingReports", recordId: parentId, contributionId: id });
+      consumeCaptures(`${parentId}:${id}`);
+
+      // Re-apply counters exactly as a fresh submission does (inverse of rejectReport).
+      const recorded = { ...(event.recordedSeedlingsByInventory || {}) };
+      recorded[inventoryId] = recordedForItem + quantityPlanted;
+      transaction.update(eventRef, {
+        recordedSeedlingsByInventory: recorded,
+        recordedSeedlingQuantity: Number(event.recordedSeedlingQuantity || 0) + quantityPlanted,
+        remainingSeedlingQuantity: Number(event.seedlingTotalQuantity || 0) -
+          Number(event.recordedSeedlingQuantity || 0) - quantityPlanted,
+        updatedAt: now,
+      });
+      const nextActive = previousActive + quantityPlanted;
+      const nextAccepted = Number(parent.acceptedQuantity || 0);
+      const nextPending = Number(parent.pendingReviewQuantity || 0) + quantityPlanted;
+      const nextProgress = nextActive >= totalReleased && nextPending > 0
+        ? "Fully Reported — Awaiting Review"
+        : nextAccepted >= totalReleased && nextPending === 0
+          ? "Completed"
+          : nextActive > 0 ? "Partial" : "Awaiting Submission";
+      transaction.update(parentRef, {
+        quantityPlanted: Number(parent.quantityPlanted || 0) + quantityPlanted,
+        activeSubmittedQuantity: nextActive,
+        acceptedQuantity: nextAccepted,
+        pendingReviewQuantity: nextPending,
+        rejectedQuantity: Math.max(0, Number(parent.rejectedQuantity || 0) - Number(latest.quantity || 0)),
+        remainingAvailableQuantity: Math.max(0, totalReleased - nextActive),
+        reportingProgress: nextProgress,
+        verificationStatus: nextProgress,
+        submittedAt: now,
+        updatedAt: now,
+        ...(!parent.earlyMonitoringOriginalSubmittedAt && activationState().enabled
+          ? { earlyMonitoringOriginalSubmittedAt: now } : {}),
+      });
+
+      const historyEntry = {
+        rejectionReason: latest.rejectionReason || "",
+        ...(latest.rejectionRemarks ? { rejectionRemarks: latest.rejectionRemarks } : {}),
+        ...(latest.reviewRemarks ? { reviewRemarks: latest.reviewRemarks } : {}),
+        rejectedAt: latest.rejectedAt ?? latest.reviewedAt ?? null,
+        reviewedBy: latest.reviewedBy || "",
+        reviewedByName: latest.reviewedByName || "",
+        resubmittedAt: now,
+        previousQuantity: Number(latest.quantity || 0),
+        previousPlantingDate: latest.plantingDate || "",
+        previousImageHashes: (latest.photos || []).map((photo) => photo.imageHash).filter(Boolean),
+      };
+      const resubmissionCount = Number(latest.resubmissionCount || 0) + 1;
+      transaction.update(contributionRef, {
+        quantity: quantityPlanted,
+        plantingDate: submission.plantingDate,
+        remarks: String(submission.remarks || "").trim(),
+        photos,
+        imageHashes: photos.map((photo) => photo.imageHash),
+        automatedVerificationStatus: automatedStatus,
+        verificationStatus: submissionVerificationStatus,
+        staffReviewStatus: "Pending Review",
+        staffApprovalRequired: true,
+        verificationDetails: suspiciousFlags,
+        suspiciousFlags,
+        // Clear the current rejection so it no longer reads as returned.
+        reviewedBy: "",
+        reviewedByName: "",
+        reviewedAt: null,
+        rejectionReason: "",
+        rejectedAt: null,
+        ...("rejectionRemarks" in latest ? { rejectionRemarks: "" } : {}),
+        ...("reviewRemarks" in latest ? { reviewRemarks: "" } : {}),
+        latitude: summary.photoLatitude,
+        longitude: summary.photoLongitude,
+        locationSource: PHOTO_EXIF_LOCATION_SOURCE,
+        gpsAccuracyMeters: summary.primaryPhoto.locationAccuracyMeters ?? null,
+        locationCapturedAt: summary.primaryPhoto.locationCapturedAt ?? null,
+        photoCapturedAt: summary.primaryPhoto.photoCapturedAt ?? null,
+        gpsMetadataPresent: summary.allGpsMetadataPresent,
+        gpsValid: summary.allGpsValid,
+        siteGpsDistanceMeters: summary.siteGpsDistanceMeters,
+        siteCoverageRadiusMeters: hasSavedCoverageRadius ? savedCoverageRadiusMeters : null,
+        siteGpsToleranceMeters: hasSavedCoverageRadius ? savedCoverageRadiusMeters : SITE_GPS_TOLERANCE_METERS,
+        siteGpsValid: summary.siteGpsValid,
+        siteLocationStatus: summary.siteLocationStatus,
+        municipalityScope: "inside",
+        siteMatch: summary.siteGpsValid,
+        locationVerificationStatus: summary.siteGpsValid ? "site_match" : "site_mismatch",
+        requiresStaffReview: true,
+        verifiedAt: now,
+        correctionHistory: [...(Array.isArray(latest.correctionHistory) ? latest.correctionHistory : []), historyEntry],
+        resubmittedAt: now,
+        resubmissionCount,
+        updatedAt: now,
+      });
+      for (const photo of uploadedPhotos) {
+        transaction.create(evidenceHashCollection.doc(photo.imageHash), {
+          reportId: parentId,
+          contributionId: id,
+          eventId: latest.eventId,
+          createdAt: now,
+        });
+      }
+      createVerificationLogInTransaction(transaction, {
+        plantingReportId: parentId, submissionId: id, action: "Participant Resubmission",
+        previousStatus: "Rejected", newStatus: "Pending Review",
+        performedBy: participantId, performedByRole: "participant",
+        remarks: String(submission.remarks || "").trim(), createdAt: now,
+      });
+      const submitterName = latest.submittedByName || latest.contributorName || "a participant";
+      staffRecipients.forEach((recipient) => createNotificationInTransaction(transaction, {
+        notificationId: `planting_report_resubmitted_staff_${parentId}_${id}_${resubmissionCount}_${recipient.id}`,
+        recipientUserId: recipient.id,
+        type: "planting_report_submitted_staff",
+        title: "Planting Report Resubmitted",
+        message: `${submitterName} resubmitted corrected planting evidence for ${linkedEvent?.name || site.siteName || parentId}.`,
+        relatedRecordType: "plantingReport",
+        relatedRecordId: parentId,
+        relatedSubrecordId: id,
+        createdAt: now,
+        details: { submitterName, eventName: linkedEvent?.name || "", siteName: site.siteName || "", submittedAt: now, resubmissionCount },
+      }));
+      createNotificationInTransaction(transaction, {
+        notificationId: `planting_report_resubmitted_${parentId}_${id}_${resubmissionCount}_${participantId}`,
+        recipientUserId: participantId,
+        type: "planting_report_submitted",
+        title: "Planting Report Resubmitted",
+        message: "Your corrected planting report was resubmitted and is pending MENRO Staff verification.",
+        relatedRecordType: "plantingReport",
+        relatedRecordId: parentId,
+        relatedSubrecordId: id,
+        createdAt: now,
+      });
+      // Same staff alert as create, for the NEW photos only; the id is unique per round.
+      const newPhotoFlags = collectSuspiciousFlags(uploadedPhotos);
+      if (newPhotoFlags.length > 0) {
+        staffRecipients.forEach((recipient) => createNotificationInTransaction(transaction, {
+          notificationId: `planting_evidence_flagged_${parentId}_${id}_${resubmissionCount}_${recipient.id}`,
+          recipientUserId: recipient.id,
+          type: "planting_evidence_flagged",
+          title: "Planting Evidence Requires Review",
+          message: `Evidence submitted by ${submitterName} has verification findings requiring Staff review.`,
+          relatedRecordType: "plantingReport",
+          relatedRecordId: parentId,
+          relatedSubrecordId: id,
+          createdAt: now,
+          details: { suspiciousFlags: newPhotoFlags, resubmissionCount },
+        }));
+      }
+    });
+    persisted = true;
+    const doc = await reportCollection.doc(parentId).get();
+    return reportDetails(doc.id, doc.data());
+  } catch (error) {
+    if (persisted) throw error;
+    // Only NEW uploads from this attempt are cleaned up. Kept and removed
+    // evidence objects are never deleted.
+    for (const uploadedPhoto of uploadedPhotos) {
+      if (!uploadedPhoto?.photoPath) continue;
+      try {
+        await deletePlantingPhoto(uploadedPhoto.photoPath);
+      } catch (cleanupError) {
+        console.error("Failed to clean up uploaded planting photo:", cleanupError);
+      }
+    }
+    throw error;
+  }
+};
+
+
+// --------------------------------
 // GET ALL PLANTING REPORTS
 // --------------------------------
 const getAllPlantingReports = async (
@@ -1868,10 +2268,13 @@ const getAllPlantingReports = async (
     );
   });
 
-  const detailedReports = await Promise.all(reports.map((report) =>
+  // Staff/Admin-only listing (route RBAC). The `participantId` here is a
+  // filter, not the viewer, so participant redaction must not be applied —
+  // doing so blanked submitter name, barangay, organization and contact
+  // details for Staff and Admin.
+  return Promise.all(reports.map((report) =>
     report.reportType === "parent" ? reportDetails(report.id, report) : report
   ));
-  return detailedReports.map((report) => participantSafeReport(report, participantId));
   };
 
 
@@ -2261,7 +2664,10 @@ const rejectPlantingReport =
         });
         createNotificationInTransaction(transaction, {
           recipientUserId: current.contributorId || current.participantId,
-          notificationId: `planting_report_rejected_${parentId}_${id}_${current.contributorId || current.participantId}`,
+          // A resubmitted submission can be rejected again; keep each round's
+          // notification id unique (first-round ids are unchanged).
+          notificationId: `planting_report_rejected_${parentId}_${id}_${current.contributorId || current.participantId}${
+            Number(current.resubmissionCount || 0) > 0 ? `_r${Number(current.resubmissionCount)}` : ""}`,
           type: "planting_report_rejected", title: "Planting report submission rejected",
           message: `Your planting report submission was rejected. Reason: ${remarks.trim()}`,
           relatedRecordType: "plantingReport", relatedRecordId: parentId,
@@ -2409,6 +2815,7 @@ const getPlantingReportVerificationLogs =
 
 module.exports = {
   createPlantingReport,
+  resubmitPlantingReport,
   getAllPlantingReports,
   getPlantingReportById,
   getPlantingReportsByParticipantId,

@@ -11,6 +11,7 @@ const {
   finalizeReport,
   approveReport,
   rejectReport,
+  resubmitReport,
   getVerificationLogs,
 } = require(
   "../controller/plantingReport.controller"
@@ -171,6 +172,19 @@ router.get(
 
 // STAFF FINAL APPROVAL
 router.patch("/:id/finalize", verifyToken, authorizeRoles("participant"), finalizeReport);
+
+// PARTICIPANT CORRECTS AND RESUBMITS A RETURNED (REJECTED) SUBMISSION
+// Same evidence gates and upload handling as POST.
+router.patch(
+  "/:id/resubmit",
+  verifyToken,
+  authorizeRoles("participant"),
+  evidenceUploadMaintenanceGate,
+  uploadLimiter,
+  uploadConcurrencyGuard,
+  handlePlantingEvidenceUpload,
+  resubmitReport
+);
 
 // STAFF / ADMIN FINAL APPROVAL
 router.patch(
