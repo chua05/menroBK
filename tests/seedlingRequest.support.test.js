@@ -338,6 +338,7 @@ test("Staff return and participant resubmission preserve the same request and re
     inventoryDeducted: false,
     inventoryReserved: false,
     reviewHistory: [],
+    workflow: { requestLetter: { name: "legacy-letter.pdf", type: "application/pdf", size: 12 } },
   });
   records.seedlingInventory.set("inventory-returned", {
     species: "Narra",
@@ -409,6 +410,7 @@ test("Staff return and participant resubmission preserve the same request and re
   assert.equal(resubmitted.requestNumber, "REQ-2026-001");
   assert.equal(resubmitted.returnReason, "");
   assert.equal(resubmitted.reviewHistory.at(-1).action, "resubmitted");
+  assert.equal(records.seedlingRequests.get("request-returned").workflow.requestLetter.name, "legacy-letter.pdf");
   assert.equal(
     records.notifications.get("request_resubmitted_staff_request-returned_2_staff-notify").recipientUserId,
     "staff-notify",
@@ -523,7 +525,7 @@ test("request submission rejects a real site in a different barangay", async () 
   records.sites.set("site-2", {
     status: "active", barangay: "Bical", maximumCapacity: 100, planted: 0,
   });
-  records.seedlingInventory.set("inventory-1", { species: "Narra" });
+  records.seedlingInventory.set("inventory-1", { species: "Narra", currentQuantity: 50 });
   const payload = {
     items: [{ inventoryId: "inventory-1", quantity: 2 }],
     eventProposal: { plantingSiteId: "site-2", barangay: "Different" },
@@ -628,7 +630,7 @@ test("submission rejects unsupported root-level sensitive fields", async () => {
 });
 
 test("submission reports unavailable secure identification storage as a service error", async () => {
-  records.seedlingInventory.set("inventory-secure", { species: "Narra" });
+  records.seedlingInventory.set("inventory-secure", { species: "Narra", currentQuantity: 50 });
   const previousKey = process.env.REQUEST_IDENTIFICATION_ENCRYPTION_KEY;
   delete process.env.REQUEST_IDENTIFICATION_ENCRYPTION_KEY;
   const res = response();
@@ -645,7 +647,27 @@ test("submission reports unavailable secure identification storage as a service 
       plantingLocation: "Purok 1, Bical, Bulan, Sorsogon",
       preferredReleaseDate: "2099-01-02",
       clientSubmissionId: "25ee06a9-6702-4236-9589-f22f8ce83dcb",
-      workflow: { siteMode: "proposed" },
+      workflow: {
+        sector: "Resident / Individual",
+        siteMode: "proposed",
+        addressProvince: "Sorsogon",
+        addressMunicipality: "Bulan",
+        addressBarangay: "Bical",
+        street: "Purok 1",
+        siteBarangay: "Bical",
+        areaChoice: "1 hectare",
+        siteName: "Secure Test Site",
+        specificLocation: "Purok 1",
+        latitude: "12.65",
+        longitude: "123.91",
+        niyogan: "no",
+        landType: "Residential / Private Property",
+        currentCondition: "Available for planting",
+        releaseMethod: "Pick-up",
+        caretaker: "Participant Secure",
+        carePlan: "Water and monitor the seedlings.",
+        monitoringFrequency: "Weekly",
+      },
       identification: {
         identificationType: "national_id",
         idNumber: "1234-5678-9012",
@@ -751,4 +773,153 @@ test("proposed Niyogan locations are rejected before resubmission writes", async
     }),
     /Planting Location Not Eligible/
   );
+});
+
+test("requester create and resubmit enforce per-batch stock limits", async () => {
+  records.users.set("guard-staff", { role: "staff", status: "active" });
+  records.sites.set("site-guard", { status: "active", barangay: "Bical", maximumCapacity: 5000, planted: 0 });
+  records.seedlingInventory.set("pili-a", { species: "Pili", currentQuantity: 10 });
+  records.seedlingInventory.set("pili-b", { species: "Pili", availableQuantity: 1500 });
+  records.seedlingInventory.set("pili-zero", { species: "Pili" });
+  const base = {
+    participantId: "participant-guard", status: "Pending",
+    eventProposal: { plantingSiteId: "site-guard", barangay: "Bical" },
+  };
+  const make = (items) => ({ ...base, items });
+
+  await assert.rejects(
+    service.createSeedlingRequest(make([{ inventoryId: "pili-a", quantity: 11 }])),
+    { message: "Requested quantity for Pili exceeds the available stock (10 available)." },
+  );
+  await assert.rejects(
+    service.createSeedlingRequest(make([{ inventoryId: "pili-b", quantity: 1501 }])),
+    { message: "Requested quantity for Pili exceeds the available stock (1,500 available)." },
+  );
+  await assert.rejects(
+    service.createSeedlingRequest(make([{ inventoryId: "pili-zero", quantity: 1 }])),
+    { message: "Requested quantity for Pili exceeds the available stock (0 available)." },
+  );
+  const exact = await service.createSeedlingRequest(make([{ inventoryId: "pili-a", quantity: 10 }]));
+  assert.equal(exact.items[0].quantity, 10);
+  const split = await service.createSeedlingRequest(make([
+    { inventoryId: "pili-a", quantity: 10 },
+    { inventoryId: "pili-b", quantity: 1500 },
+  ]));
+  assert.deepEqual(split.items.map((i) => [i.inventoryId, i.species, i.quantity]),
+    [["pili-a", "Pili", 10], ["pili-b", "Pili", 1500]]);
+  assert.equal(split.totalQuantity, 1510);
+  await assert.rejects(
+    service.createSeedlingRequest(make([
+      { inventoryId: "pili-a", quantity: 5 }, { inventoryId: "pili-a", quantity: 5 },
+    ])),
+    /more than once|duplicate/i,
+  );
+
+  records.seedlingRequests.set("request-guard", {
+    status: "Returned", participantId: "participant-guard", requestNumber: "REQ-2026-900",
+    inventoryDeducted: false, inventoryReserved: false, reviewHistory: [],
+  });
+  const resubmitData = (items) => ({
+    items, purpose: "Community planting", plantingLocation: "Guard Site, Bical",
+    preferredReleaseDate: validPreferredReleaseDate,
+    eventProposal: {
+      eventName: "Guard Event", barangay: "Bical", plantingSiteId: "site-guard",
+      proposedDate: validPreferredReleaseDate, proposedStartTime: "08:00", proposedEndTime: "10:00",
+      expectedParticipants: 12, description: "Guard",
+    },
+  });
+  await assert.rejects(
+    service.resubmitSeedlingRequest("request-guard", "participant-guard",
+      resubmitData([{ inventoryId: "pili-a", quantity: 11 }])),
+    { message: "Requested quantity for Pili exceeds the available stock (10 available)." },
+  );
+  assert.equal(records.seedlingRequests.get("request-guard").status, "Returned");
+  const ok = await service.resubmitSeedlingRequest("request-guard", "participant-guard",
+    resubmitData([{ inventoryId: "pili-a", quantity: 10 }, { inventoryId: "pili-b", quantity: 4 }]));
+  assert.equal(ok.status, "Pending");
+  assert.equal(ok.items.length, 2);
+});
+
+test("requester create and resubmit cap distinct seedling types at 10, not batch items", async () => {
+  records.sites.set("site-types", { status: "active", barangay: "Bical", maximumCapacity: 5000, planted: 0 });
+  for (let index = 1; index <= 11; index += 1) {
+    records.seedlingInventory.set(`type-${index}-a`, { species: `Species ${index}`, currentQuantity: 100 });
+  }
+  // Same type split across extra batches, with case/whitespace variants of the species name.
+  records.seedlingInventory.set("type-1-b", { species: "  species   1 ", currentQuantity: 100 });
+  records.seedlingInventory.set("type-2-b", { species: "SPECIES 2", currentQuantity: 100 });
+  const base = {
+    participantId: "participant-types", status: "Pending",
+    eventProposal: { plantingSiteId: "site-types", barangay: "Bical" },
+  };
+  const tenTypesTwelveItems = [
+    ...Array.from({ length: 10 }, (_, i) => ({ inventoryId: `type-${i + 1}-a`, quantity: 1 })),
+    { inventoryId: "type-1-b", quantity: 1 },
+    { inventoryId: "type-2-b", quantity: 1 },
+  ];
+  const elevenTypes = Array.from({ length: 11 }, (_, i) => ({ inventoryId: `type-${i + 1}-a`, quantity: 1 }));
+
+  const accepted = await service.createSeedlingRequest({ ...base, items: tenTypesTwelveItems });
+  assert.equal(accepted.items.length, 12);
+
+  const requestCountBefore = records.seedlingRequests.size;
+  await assert.rejects(
+    service.createSeedlingRequest({ ...base, items: elevenTypes }),
+    { message: "A maximum of 10 seedling types may be requested at a time." },
+  );
+  assert.equal(records.seedlingRequests.size, requestCountBefore);
+
+  records.seedlingRequests.set("request-types", {
+    status: "Returned", participantId: "participant-types", requestNumber: "REQ-2026-901",
+    inventoryDeducted: false, inventoryReserved: false, reviewHistory: [],
+    items: [{ inventoryId: "type-1-a", quantity: 1, species: "Species 1" }],
+  });
+  await assert.rejects(
+    service.resubmitSeedlingRequest("request-types", "participant-types", {
+      items: elevenTypes, purpose: "Community planting", plantingLocation: "Types Site, Bical",
+      preferredReleaseDate: validPreferredReleaseDate,
+      eventProposal: {
+        eventName: "Types Event", barangay: "Bical", plantingSiteId: "site-types",
+        proposedDate: validPreferredReleaseDate, proposedStartTime: "08:00", proposedEndTime: "10:00",
+        expectedParticipants: 12, description: "Types",
+      },
+    }),
+    { message: "A maximum of 10 seedling types may be requested at a time." },
+  );
+  const unchanged = records.seedlingRequests.get("request-types");
+  assert.equal(unchanged.status, "Returned");
+  assert.equal(unchanged.items.length, 1);
+});
+
+test("controller item validation uses a loose 50-item safety cap", async () => {
+  for (let index = 1; index <= 51; index += 1) {
+    records.seedlingInventory.set(`cap-${index}`, { species: `Cap ${index}`, currentQuantity: 100 });
+  }
+  const reviewBody = (count) => ({
+    items: Array.from({ length: count }, (_, i) => ({ inventoryId: `cap-${i + 1}`, quantity: 1 })),
+    purpose: "Planting", plantingLocation: "Bulan",
+    preferredReleaseDate: validPreferredReleaseDate,
+    expectedVersion: 0,
+  });
+  const pending = () => ({
+    status: "Pending", preferredReleaseDate: validPreferredReleaseDate,
+    eventProposal: { proposedDate: validPreferredReleaseDate, proposedStartTime: "23:59", proposedEndTime: "" },
+  });
+
+  records.seedlingRequests.set("request-cap-51", pending());
+  const rejected = response();
+  await seedlingController.markRequestReviewed({
+    params: { id: "request-cap-51" }, user: { uid: "staff-1", fullName: "Staff Name" }, body: reviewBody(51),
+  }, rejected);
+  assert.equal(rejected.result.code, 400);
+  assert.equal(rejected.result.body.message, "A maximum of 50 seedling batch items may be requested at a time.");
+  assert.equal(records.seedlingRequests.get("request-cap-51").status, "Pending");
+
+  records.seedlingRequests.set("request-cap-12", pending());
+  const accepted = response();
+  await seedlingController.markRequestReviewed({
+    params: { id: "request-cap-12" }, user: { uid: "staff-1", fullName: "Staff Name" }, body: reviewBody(12),
+  }, accepted);
+  assert.equal(accepted.result.code, 200);
+  assert.equal(accepted.result.body.data.items.length, 12);
 });
