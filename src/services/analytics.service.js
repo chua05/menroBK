@@ -5,8 +5,6 @@ const {
   isFullCohortObservation,
   officialNextMonitoringDate,
 } = require("../utils/monitoringObservation.util");
-const { buildMonitoringTimeline } = require("../utils/monitoringTimeline.util");
-const { dateOnly, dateValue, compareObservations } = require("../utils/monitoringOrder.util");
 
 const COLLECTIONS = [
   "seedlingInventory", "distributions", "events", "plantingReports", "plantingContributions",
@@ -21,6 +19,48 @@ const number = (value) => {
   return Number.isFinite(parsed) && parsed >= 0 ? parsed : 0;
 };
 const sum = (rows, getter) => rows.reduce((total, row) => total + number(getter(row)), 0);
+
+function dateOnly(value) {
+  if (!value) return "";
+  if (/^\d{4}-\d{2}-\d{2}$/.test(String(value))) return String(value);
+  const date = typeof value?.toDate === "function"
+    ? value.toDate()
+    : Number.isFinite(value?._seconds ?? value?.seconds)
+      ? new Date(Number(value._seconds ?? value.seconds) * 1000)
+      : new Date(value);
+  if (Number.isNaN(date.getTime())) {
+    return /^(\d{4}-\d{2}-\d{2})/.exec(String(value))?.[1] || "";
+  }
+  const parts = Object.fromEntries(new Intl.DateTimeFormat("en-US", {
+    timeZone: "Asia/Manila", year: "numeric", month: "2-digit", day: "2-digit",
+  }).formatToParts(date).filter((part) => part.type !== "literal").map((part) => [part.type, part.value]));
+  return `${parts.year}-${parts.month}-${parts.day}`;
+}
+
+function dateValue(value) {
+  if (!value) return null;
+  const date = typeof value?.toDate === "function"
+    ? value.toDate()
+    : Number.isFinite(value?._seconds ?? value?.seconds)
+      ? new Date(Number(value._seconds ?? value.seconds) * 1000)
+      : new Date(value);
+  return Number.isNaN(date.getTime()) ? null : date;
+}
+
+function observationOrder(entry) {
+  return {
+    businessDate: dateOnly(entry.monitoredDate || entry.monitoringDate || entry.date),
+    submittedAt: dateValue(entry.monitoredAt || entry.createdAt)?.getTime() || 0,
+  };
+}
+
+function compareObservations(a, b) {
+  const left = observationOrder(a);
+  const right = observationOrder(b);
+  return left.businessDate.localeCompare(right.businessDate) ||
+    left.submittedAt - right.submittedAt ||
+    Number(a.__historyIndex || 0) - Number(b.__historyIndex || 0);
+}
 
 function todayInManila() {
   const parts = Object.fromEntries(new Intl.DateTimeFormat("en-US", {
@@ -391,19 +431,6 @@ async function getDashboard(rawFilters = {}) {
       rate: Number(((row.surviving / row.total) * 100).toFixed(2)),
     })).sort((a, b) => a.rate - b.rate);
   const periods = monthBuckets(filters);
-  // Additive, read-only timeline over every actual monitoring date. Legacy flat
-  // docs are flagged so the timeline can group them like consolidateLegacy.
-  // The cohort key is taken from the raw record, before reportContext fills in
-  // siteId etc., so it matches consolidateLegacy exactly.
-  const legacyCohortKeys = new Map(records.monitoringRecords
-    .filter((record) => record.recordType !== "monitoringLifecycle" && !Array.isArray(record.history))
-    .map((record) => [record.id, ["legacy", record.participantId, record.plantingReportId, record.eventId, record.siteId]
-      .map((part) => (part === undefined || part === null ? "" : String(part))).join("|")]));
-  const monitoringTimeline = buildMonitoringTimeline(
-    monitoringLifecycles.map((lifecycle) => legacyCohortKeys.has(lifecycle.id)
-      ? { ...lifecycle, legacyFlat: true, legacyCohortKey: legacyCohortKeys.get(lifecycle.id) } : lifecycle),
-    filters,
-  );
 
   return {
     summary: {
@@ -470,7 +497,6 @@ async function getDashboard(rawFilters = {}) {
       latestMonitoringCount: latestMonitoring.length,
       monitoringDenominator: "Latest actual monitoring entry per lifecycle",
     },
-    monitoringTimeline,
   };
 }
 
