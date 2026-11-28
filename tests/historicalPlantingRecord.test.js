@@ -46,7 +46,7 @@ test("Admin creates a Recorded historical record with a generated ID and site-de
   assert.ok(data.recordedAt); assert.deepEqual(data.supportingDocuments, []); assert.equal(data.affectsInventory, false);
   // No artificial requests, distributions, inventory deductions or planting reports.
   assert.deepEqual(["seedlingRequests", "distributions", "inventory", "plantingReports", "plantingContributions", "events"].map(snapshotOf), untouched);
-  const second = await (await post("admin", valid({ plantingEventName: "Second" , existingReferences: [] }))).json();
+  const second = await (await post("admin", valid({ plantingEventName: "Second", originalPlantingDate: "2018-03-01", existingReferences: [] }))).json();
   assert.match(second.data.historicalRecordId, /^HPR-\d{4}-002$/);
 });
 
@@ -90,7 +90,7 @@ test("validation rejects incomplete, inconsistent and spoofed input", async () =
 
 test("distribution references resolve by document ID; client submission IDs make creation idempotent", async () => {
   const clientSubmissionId = "6c1a7a2e-3f0b-4b7e-9d3f-2b4a5c6d7e8f";
-  const body = valid({ existingReferences: [{ type: "distribution", reference: "DIST-2025-002" }], clientSubmissionId });
+  const body = valid({ plantingEventName: "Riverbank Planting", originalPlantingDate: "2017-01-10", existingReferences: [{ type: "distribution", reference: "DIST-2025-002" }], clientSubmissionId });
   const first = await (await post("admin", body)).json();
   const retry = await (await post("admin", body)).json();
   assert.equal(retry.data.historicalRecordId, first.data.historicalRecordId);
@@ -110,4 +110,90 @@ test("normalizeHistoricalRecordInput computes the total and blanks purpose detai
   assert.equal(result.totalTreesPlanted, 50); assert.equal(result.plantingPurposeDetail, "");
   const other = service.normalizeHistoricalRecordInput(valid({ plantingPurpose: "Other", plantingPurposeDetail: "Memorial" }));
   assert.equal(other.plantingPurposeDetail, "Memorial");
+});
+
+const patch = (role, path, body) => call(role, path, { method: "PATCH", body: JSON.stringify(body) });
+const recordFor = async body => (await (await post("admin", body)).json()).data;
+
+test("exact duplicates are refused; possible duplicates need explicit confirmation", async () => {
+  const base = valid({ plantingEventName: "Duplicate Check Planting", originalPlantingDate: "2016-08-08", existingReferences: [] });
+  const original = await recordFor(base);
+  // Same site, date, event name (any spacing/case) and trees: refused, naming the existing record.
+  const exact = await post("admin", { ...base, plantingEventName: "  duplicate   CHECK planting ", remarks: "different remarks", treesPlanted: [...base.treesPlanted].reverse() });
+  assert.equal(exact.status, 409);
+  const exactBody = await exact.json();
+  assert.equal(exactBody.code, "HISTORICAL_RECORD_DUPLICATE");
+  assert.equal(exactBody.duplicates[0].historicalRecordId, original.historicalRecordId);
+  // Exact duplicates cannot be confirmed through.
+  assert.equal((await post("admin", { ...base, confirmPossibleDuplicate: true })).status, 409);
+  // Same site and date, different planting: a warning until confirmed.
+  const other = { ...base, plantingEventName: "Second Batch", treesPlanted: [{ treeName: "Narra", quantity: 5 }] };
+  const possible = await post("admin", other);
+  assert.equal(possible.status, 409);
+  const possibleBody = await possible.json();
+  assert.equal(possibleBody.code, "HISTORICAL_RECORD_POSSIBLE_DUPLICATE");
+  assert.deepEqual(possibleBody.duplicates.map(row => row.id), [original.id]);
+  const confirmed = await post("admin", { ...other, confirmPossibleDuplicate: true });
+  assert.equal(confirmed.status, 201);
+  assert.equal((await confirmed.json()).data.possibleDuplicateConfirmed, true);
+  assert.equal((await post("admin", { ...base, confirmPossibleDuplicate: "yes" })).status, 400);
+});
+
+test("concurrent identical saves create exactly one record", async () => {
+  const body = valid({ plantingEventName: "Concurrent Planting", originalPlantingDate: "2015-05-05", existingReferences: [] });
+  const statuses = (await Promise.all([post("admin", body), post("admin", body), post("admin", body)])).map(response => response.status).sort();
+  assert.deepEqual(statuses, [201, 409, 409]);
+  const saved = [...memory.records("historicalPlantingRecords").values()].filter(row => row.plantingEventName === "Concurrent Planting");
+  assert.equal(saved.length, 1);
+});
+
+test("Admin edits with a reason and version; changes are audited and duplicate-checked", async () => {
+  const record = await recordFor(valid({ plantingEventName: "Editable Planting", originalPlantingDate: "2014-04-04", existingReferences: [] }));
+  const edit = { ...valid({ plantingEventName: "Editable Planting", originalPlantingDate: "2014-04-04", existingReferences: [] }), treesPlanted: [{ treeName: "Narra", quantity: 75 }] };
+  assert.equal((await patch("staff", `/${record.id}`, { ...edit, editReason: "x", expectedVersion: 1 })).status, 403);
+  assert.equal((await patch("admin", `/${record.id}`, { ...edit, expectedVersion: 1 })).status, 400);
+  assert.equal((await patch("admin", `/${record.id}`, { ...edit, editReason: "Corrected count", expectedVersion: 9 })).status, 409);
+  const response = await patch("admin", `/${record.id}`, { ...edit, editReason: "Corrected count from logbook", expectedVersion: 1 });
+  assert.equal(response.status, 200);
+  const { data } = await response.json();
+  assert.equal(data.totalTreesPlanted, 75); assert.equal(data.version, 2);
+  assert.equal(data.historicalRecordId, record.historicalRecordId); assert.equal(data.recordedAt, record.recordedAt);
+  assert.deepEqual(data.changeHistory.at(-1).changedFields, ["treesPlanted", "totalTreesPlanted"]);
+  assert.equal(data.changeHistory.at(-1).reason, "Corrected count from logbook");
+  assert.equal(data.duplicateKey, undefined);
+  // The old identity is released, the new one is claimed.
+  assert.equal((await post("admin", valid({ plantingEventName: "Editable Planting", originalPlantingDate: "2014-04-04", existingReferences: [], confirmPossibleDuplicate: true }))).status, 201);
+  assert.equal((await post("admin", { ...edit, confirmPossibleDuplicate: true })).status, 409);
+  // Editing other fields at the same site and date needs no new confirmation.
+  const remarksOnly = await patch("admin", `/${record.id}`, { ...edit, remarks: "Checked against logbook", editReason: "Added note", expectedVersion: 2 });
+  assert.equal(remarksOnly.status, 200);
+  // Moving to another date with an existing record there needs confirmation.
+  const moved = { ...edit, remarks: "Checked against logbook", originalPlantingDate: "2016-08-08" };
+  assert.equal((await (await patch("admin", `/${record.id}`, { ...moved, editReason: "Date fix", expectedVersion: 3 })).json()).code, "HISTORICAL_RECORD_POSSIBLE_DUPLICATE");
+  // Unchanged edits and client-supplied status are refused.
+  assert.equal((await patch("admin", `/${record.id}`, { ...edit, remarks: "Checked against logbook", editReason: "none", expectedVersion: 3 })).status, 400);
+  assert.equal((await patch("admin", `/${record.id}`, { ...edit, recordStatus: "Archived", editReason: "x", expectedVersion: 3 })).status, 400);
+});
+
+test("archive and restore keep the record, free and re-claim its duplicate identity", async () => {
+  const body = valid({ plantingEventName: "Archivable Planting", originalPlantingDate: "2013-03-03", existingReferences: [] });
+  const record = await recordFor(body);
+  assert.equal((await patch("staff", `/${record.id}/archive`, { reason: "x", expectedVersion: 1 })).status, 403);
+  assert.equal((await patch("admin", `/${record.id}/archive`, { expectedVersion: 1 })).status, 400);
+  const archived = await (await patch("admin", `/${record.id}/archive`, { reason: "Encoded in error", expectedVersion: 1 })).json();
+  assert.equal(archived.data.recordStatus, "Archived"); assert.equal(archived.data.archiveReason, "Encoded in error");
+  assert.equal((await patch("admin", `/${record.id}`, { ...body, editReason: "x", expectedVersion: 2 })).status, 409);
+  // Archived records no longer block an identical record...
+  const replacement = await post("admin", body);
+  assert.equal(replacement.status, 201);
+  // ...and cannot be restored on top of it.
+  assert.equal((await patch("admin", `/${record.id}/restore`, { reason: "Mistake", expectedVersion: 2 })).status, 409);
+  const replacementId = (await replacement.json()).data.id;
+  await patch("admin", `/${replacementId}/archive`, { reason: "Superseded", expectedVersion: 1 });
+  const restored = await (await patch("admin", `/${record.id}/restore`, { reason: "Archived by mistake", expectedVersion: 2 })).json();
+  assert.equal(restored.data.recordStatus, "Recorded");
+  assert.deepEqual(restored.data.changeHistory.map(row => row.action), ["Archived", "Restored"]);
+  // Both stay in the list for Staff and Admin.
+  const ids = (await (await call("staff", "?limit=100")).json()).data.records.map(row => row.id);
+  assert.ok(ids.includes(record.id) && ids.includes(replacementId));
 });
