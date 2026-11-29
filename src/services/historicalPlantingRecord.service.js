@@ -11,10 +11,12 @@ const { SAPLING_SPECIES, findSaplingSpecies } = require("../data/saplingSpecies"
 
 const COLLECTION = "historicalPlantingRecords";
 const OPERATIONS_COLLECTION = "historicalPlantingRecordOperations";
+// One document per exact-duplicate key (see exactDuplicateKey); active while its record is Recorded.
+const KEYS_COLLECTION = "historicalPlantingRecordKeys";
 const RECORD_PREFIX = "HPR";
 const COUNTER_KEY = "historicalPlantingRecords";
 const RECORD_TYPE = "HISTORICAL";
-const RECORD_STATUS = Object.freeze({ RECORDED: "Recorded" });
+const RECORD_STATUS = Object.freeze({ RECORDED: "Recorded", ARCHIVED: "Archived" });
 const REFERENCE_TYPES = Object.freeze(["request", "distribution"]);
 const DOCUMENT_TYPES = Object.freeze(["application/pdf", "image/jpeg", "image/png",
   "application/vnd.openxmlformats-officedocument.wordprocessingml.document"]);
@@ -183,18 +185,101 @@ function toIso(value) {
 }
 
 function presentRecord(id, data) {
-  const { supportingDocuments = [], ...rest } = data;
-  return { ...rest, id, recordedAt: toIso(data.recordedAt), updatedAt: toIso(data.updatedAt),
+  const { supportingDocuments = [], duplicateKey, ...rest } = data;
+  return { ...rest, id, recordedAt: toIso(data.recordedAt), updatedAt: toIso(data.updatedAt), archivedAt: toIso(data.archivedAt), version: Number(data.version || 1),
     supportingDocuments: supportingDocuments.map(publicDocument), documentCount: supportingDocuments.length };
+}
+
+// ------------------------------------------------------------
+// Duplicate prevention
+// Exact duplicate: same site, original planting date, event name and tree quantities. Always refused, and
+// enforced inside the transaction by a key document so two concurrent saves cannot both succeed.
+// Possible duplicate: another Recorded record at the same site on the same date. Refused until the Admin
+// confirms it is a separate planting (confirmPossibleDuplicate: true).
+// ------------------------------------------------------------
+const normalizedName = value => String(value || "").trim().replace(/\s+/g, " ").toLowerCase();
+function exactDuplicateKey({ siteDocId, originalPlantingDate, plantingEventName, treesPlanted }) {
+  const trees = [...treesPlanted].map(row => `${normalizedName(row.treeName)}=${row.quantity}`).sort();
+  return digest(JSON.stringify([siteDocId, originalPlantingDate, normalizedName(plantingEventName), trees]));
+}
+const duplicateSummary = (id, data) => ({ id, historicalRecordId: data.historicalRecordId || id, plantingEventName: data.plantingEventName,
+  originalPlantingDate: data.originalPlantingDate, siteName: data.plantingSite?.siteName || "", totalTreesPlanted: data.totalTreesPlanted });
+
+async function findDuplicates({ siteDocId, originalPlantingDate, duplicateKey, excludeId }) {
+  const snapshot = await db.collection(COLLECTION).where("plantingSite.id", "==", siteDocId).where("originalPlantingDate", "==", originalPlantingDate).get();
+  const active = snapshot.docs.filter(doc => doc.id !== excludeId && doc.data().recordType === RECORD_TYPE && doc.data().recordStatus === RECORD_STATUS.RECORDED);
+  return {
+    exact: active.filter(doc => doc.data().duplicateKey === duplicateKey).map(doc => duplicateSummary(doc.id, doc.data())),
+    possible: active.filter(doc => doc.data().duplicateKey !== duplicateKey).map(doc => duplicateSummary(doc.id, doc.data())),
+  };
+}
+function assertNoDuplicates({ exact, possible }, confirmed) {
+  if (exact.length) {
+    throw Object.assign(fail(409, `This planting is already recorded as ${exact[0].historicalRecordId}.`, { plantingEventName: `Already recorded as ${exact[0].historicalRecordId}.` }),
+      { code: "HISTORICAL_RECORD_DUPLICATE", duplicates: exact });
+  }
+  if (possible.length && confirmed !== true) {
+    throw Object.assign(fail(409, "Another historical record exists for this planting site and date. Confirm that this is a separate planting before saving."),
+      { code: "HISTORICAL_RECORD_POSSIBLE_DUPLICATE", duplicates: possible });
+  }
+}
+// Reads the key document; the caller writes it after all transaction reads.
+async function readDuplicateKey(transaction, duplicateKey, recordId) {
+  const ref = db.collection(KEYS_COLLECTION).doc(duplicateKey);
+  const doc = await transaction.get(ref);
+  if (doc.exists && doc.data().active === true && doc.data().recordId !== recordId) {
+    throw Object.assign(fail(409, `This planting is already recorded as ${doc.data().recordId}.`, { plantingEventName: `Already recorded as ${doc.data().recordId}.` }),
+      { code: "HISTORICAL_RECORD_DUPLICATE", duplicates: [{ id: doc.data().recordId, historicalRecordId: doc.data().recordId }] });
+  }
+  return ref;
+}
+
+const META_FIELDS = ["confirmPossibleDuplicate", "editReason", "expectedVersion", "reason"];
+function splitMeta(input, allowedMeta) {
+  if (!input || typeof input !== "object" || Array.isArray(input)) throw fail(400, "Historical record data is required.");
+  const meta = {}, fields = {};
+  for (const [key, value] of Object.entries(input)) {
+    if (META_FIELDS.includes(key)) {
+      if (!allowedMeta.includes(key)) throw fail(400, "Unsupported historical record fields.", { [key]: "This field is not supported." });
+      meta[key] = value;
+    } else fields[key] = value;
+  }
+  if (meta.confirmPossibleDuplicate !== undefined && typeof meta.confirmPossibleDuplicate !== "boolean") throw fail(400, "Invalid duplicate confirmation.");
+  return { meta, fields };
+}
+const actorOf = user => ({ uid: user.uid, name: user.fullName || user.username || user.email || "", role: String(user.role).toLowerCase() });
+function auditReason(value, field) {
+  if (typeof value !== "string" || !value.trim()) throw fail(400, "Enter the reason for this change.", { [field]: "Enter the reason for this change." });
+  if (value.trim().length > 1000) throw fail(400, "The reason must be at most 1000 characters.", { [field]: "Use at most 1000 characters." });
+  return value.trim();
+}
+function expectedVersionOf(value) {
+  if (!Number.isSafeInteger(value) || value < 1) throw fail(400, "Refresh the historical record before changing it.");
+  return value;
+}
+
+async function resolveRecordInput(fields, { now }) {
+  const normalized = normalizeHistoricalRecordInput(fields, { now });
+  const [site, existingReferences] = await Promise.all([resolveSite(normalized.siteId), resolveReferences(normalized.references)]);
+  const { references, siteId, clientSubmissionId, ...values } = normalized;
+  const duplicateKey = exactDuplicateKey({ siteDocId: site.plantingSite.id, ...values });
+  return { values: { ...values, ...site, existingReferences, duplicateKey }, siteId, clientSubmissionId };
 }
 
 async function createHistoricalRecord(user, input, { now = new Date() } = {}) {
   requireAdmin(user);
-  const normalized = normalizeHistoricalRecordInput(input, { now });
-  const [site, existingReferences] = await Promise.all([resolveSite(normalized.siteId), resolveReferences(normalized.references)]);
-  const { references, siteId, clientSubmissionId, ...fields } = normalized;
-  const fingerprint = digest(JSON.stringify({ ...fields, siteId, references: existingReferences }));
+  const { meta, fields } = splitMeta(input, ["confirmPossibleDuplicate"]);
+  const { values, siteId, clientSubmissionId } = await resolveRecordInput(fields, { now });
+  const fingerprint = digest(JSON.stringify({ ...values, siteId }));
   const operationRef = clientSubmissionId ? db.collection(OPERATIONS_COLLECTION).doc(digest(`${user.uid}:${clientSubmissionId}`)) : null;
+  // A retry of a confirmed save returns the saved record instead of being reported as its own duplicate.
+  const earlier = operationRef ? await operationRef.get() : null;
+  if (earlier?.exists) {
+    if (earlier.data().fingerprint !== fingerprint || earlier.data().recordedByUid !== user.uid) throw fail(409, "This submission key has already been used with different record data.");
+    return getHistoricalRecord(user, earlier.data().recordId);
+  }
+  assertNoDuplicates(await findDuplicates({ siteDocId: values.plantingSite.id, originalPlantingDate: values.originalPlantingDate, duplicateKey: values.duplicateKey }),
+    meta.confirmPossibleDuplicate);
   let recordId;
   await db.runTransaction(async transaction => {
     // All reads precede writes.
@@ -203,6 +288,7 @@ async function createHistoricalRecord(user, input, { now = new Date() } = {}) {
       if (operation.data().fingerprint !== fingerprint || operation.data().recordedByUid !== user.uid) throw fail(409, "This submission key has already been used with different record data.");
       recordId = operation.data().recordId; return;
     }
+    const keyRef = await readDuplicateKey(transaction, values.duplicateKey, null);
     const reservation = await reserveRecordNumber(transaction, { prefix: RECORD_PREFIX, counterKey: COUNTER_KEY, date: now, db });
     const timestamp = Timestamp.fromDate(now);
     recordId = commitRecordNumber(transaction, reservation, timestamp);
@@ -210,21 +296,101 @@ async function createHistoricalRecord(user, input, { now = new Date() } = {}) {
       historicalRecordId: recordId,
       recordType: RECORD_TYPE,
       recordStatus: RECORD_STATUS.RECORDED,
-      ...fields,
-      ...site,
-      existingReferences,
+      ...values,
+      possibleDuplicateConfirmed: meta.confirmPossibleDuplicate === true,
       supportingDocuments: [],
       // Traceability: a historical record is documentation only.
       affectsInventory: false,
       createsSeedlingRequest: false,
       createsDistribution: false,
-      recordedBy: { uid: user.uid, name: user.fullName || user.username || user.email || "", role: String(user.role).toLowerCase() },
+      recordedBy: actorOf(user),
       recordedAt: timestamp,
       updatedAt: timestamp,
+      version: 1,
+      changeHistory: [],
     });
+    transaction.set(keyRef, { recordId, active: true, updatedAt: timestamp });
     if (operationRef) transaction.create(operationRef, { recordId, fingerprint, recordedByUid: user.uid, createdAt: timestamp });
   });
   return getHistoricalRecord(user, recordId);
+}
+
+const EDITABLE_FIELDS = ["plantingEventName", "originalPlantingDate", "plantingPurpose", "plantingPurposeDetail", "plantingSite", "barangay", "coordinates",
+  "organizer", "treesPlanted", "totalTreesPlanted", "sourceOfInformation", "seedlingSource", "existingReferences", "remarks"];
+
+// MENRO Admin corrects a Recorded record. Every change keeps who, when, why and which fields changed.
+async function updateHistoricalRecord(user, id, input, { now = new Date() } = {}) {
+  requireAdmin(user);
+  if (!safeId(id)) throw fail(404, "Historical record not found.");
+  const { meta, fields } = splitMeta(input, ["confirmPossibleDuplicate", "editReason", "expectedVersion"]);
+  if (fields.clientSubmissionId !== undefined) throw fail(400, "Unsupported historical record fields.", { clientSubmissionId: "This field is not supported." });
+  const reason = auditReason(meta.editReason, "editReason");
+  const expectedVersion = expectedVersionOf(meta.expectedVersion);
+  const { values } = await resolveRecordInput(fields, { now });
+  const recordRef = db.collection(COLLECTION).doc(id);
+  const before = await recordRef.get();
+  if (!before.exists || before.data().recordType !== RECORD_TYPE) throw fail(404, "Historical record not found.");
+  // Only a new site or date needs a fresh possible-duplicate confirmation; exact duplicates are always refused.
+  const samePlace = before.data().plantingSite?.id === values.plantingSite.id && before.data().originalPlantingDate === values.originalPlantingDate;
+  assertNoDuplicates(await findDuplicates({ siteDocId: values.plantingSite.id, originalPlantingDate: values.originalPlantingDate, duplicateKey: values.duplicateKey, excludeId: id }),
+    samePlace || meta.confirmPossibleDuplicate);
+  await db.runTransaction(async transaction => {
+    const doc = await transaction.get(recordRef);
+    if (!doc.exists || doc.data().recordType !== RECORD_TYPE) throw fail(404, "Historical record not found.");
+    const current = doc.data();
+    if (current.recordStatus !== RECORD_STATUS.RECORDED) throw fail(409, "Restore the archived record before editing it.");
+    if (Number(current.version || 1) !== expectedVersion) throw fail(409, "This historical record was changed by someone else. Refresh it before editing.");
+    const changedFields = EDITABLE_FIELDS.filter(field => JSON.stringify(current[field] ?? null) !== JSON.stringify(values[field] ?? null));
+    if (!changedFields.length) throw fail(400, "No changes were made to the historical record.");
+    const keyChanged = current.duplicateKey !== values.duplicateKey;
+    const newKeyRef = keyChanged ? await readDuplicateKey(transaction, values.duplicateKey, id) : null;
+    const timestamp = Timestamp.fromDate(now);
+    if (keyChanged) {
+      if (current.duplicateKey) transaction.set(db.collection(KEYS_COLLECTION).doc(current.duplicateKey), { recordId: id, active: false, updatedAt: timestamp });
+      transaction.set(newKeyRef, { recordId: id, active: true, updatedAt: timestamp });
+    }
+    transaction.update(recordRef, {
+      ...values,
+      possibleDuplicateConfirmed: current.possibleDuplicateConfirmed === true || meta.confirmPossibleDuplicate === true,
+      version: expectedVersion + 1,
+      updatedAt: timestamp,
+      updatedBy: actorOf(user),
+      changeHistory: [...(current.changeHistory || []), { action: "Edited", reason, changedFields, by: actorOf(user), at: now.toISOString() }],
+    });
+  });
+  return getHistoricalRecord(user, id);
+}
+
+// Archiving withdraws a record (for example one encoded in error) without deleting it.
+async function setHistoricalRecordArchived(user, id, input, archived, { now = new Date() } = {}) {
+  requireAdmin(user);
+  if (!safeId(id)) throw fail(404, "Historical record not found.");
+  const { meta, fields } = splitMeta(input || {}, ["reason", "expectedVersion"]);
+  if (Object.keys(fields).length) throw fail(400, "Unsupported historical record fields.");
+  const reason = auditReason(meta.reason, "reason");
+  const expectedVersion = expectedVersionOf(meta.expectedVersion);
+  const recordRef = db.collection(COLLECTION).doc(id);
+  await db.runTransaction(async transaction => {
+    const doc = await transaction.get(recordRef);
+    if (!doc.exists || doc.data().recordType !== RECORD_TYPE) throw fail(404, "Historical record not found.");
+    const current = doc.data();
+    const target = archived ? RECORD_STATUS.ARCHIVED : RECORD_STATUS.RECORDED;
+    if (current.recordStatus === target) throw fail(409, `This historical record is already ${target}.`);
+    if (Number(current.version || 1) !== expectedVersion) throw fail(409, "This historical record was changed by someone else. Refresh it first.");
+    // Restoring re-claims the duplicate key, so a record restored over a newer identical one is refused.
+    const keyRef = current.duplicateKey ? (archived ? db.collection(KEYS_COLLECTION).doc(current.duplicateKey) : await readDuplicateKey(transaction, current.duplicateKey, id)) : null;
+    const timestamp = Timestamp.fromDate(now);
+    if (keyRef) transaction.set(keyRef, { recordId: id, active: !archived, updatedAt: timestamp });
+    transaction.update(recordRef, {
+      recordStatus: target,
+      ...(archived ? { archivedAt: timestamp, archivedBy: actorOf(user), archiveReason: reason } : { archivedAt: null, archivedBy: null, archiveReason: "" }),
+      version: expectedVersion + 1,
+      updatedAt: timestamp,
+      updatedBy: actorOf(user),
+      changeHistory: [...(current.changeHistory || []), { action: archived ? "Archived" : "Restored", reason, changedFields: ["recordStatus"], by: actorOf(user), at: now.toISOString() }],
+    });
+  });
+  return getHistoricalRecord(user, id);
 }
 
 async function getHistoricalRecord(user, id) {
@@ -254,7 +420,7 @@ async function listHistoricalRecords(user, { cursor, limit } = {}) {
 function listOptions(user) {
   requireViewer(user);
   return { purposes: [...contract.purposes], referenceTypes: [...REFERENCE_TYPES], speciesCatalog: SAPLING_SPECIES.map(row => ({ ...row })),
-    documentTypes: [...DOCUMENT_TYPES], limits: { ...LIMITS }, recordStatus: RECORD_STATUS.RECORDED };
+    documentTypes: [...DOCUMENT_TYPES], limits: { ...LIMITS }, recordStatus: RECORD_STATUS.RECORDED, recordStatuses: Object.values(RECORD_STATUS) };
 }
 
 // ------------------------------------------------------------
@@ -288,6 +454,7 @@ async function uploadSupportingDocuments(user, id, files) {
   const recordRef = db.collection(COLLECTION).doc(id);
   const current = await recordRef.get();
   if (!current.exists || current.data().recordType !== RECORD_TYPE) throw fail(404, "Historical record not found.");
+  if (current.data().recordStatus !== RECORD_STATUS.RECORDED) throw fail(409, "Restore the archived record before adding files.");
   const existing = new Set((current.data().supportingDocuments || []).map(doc => doc.sha256));
   const pending = unique.filter(file => !existing.has(file.sha256));
   if (existing.size + pending.length > LIMITS.documents) throw fail(409, `A historical record can hold at most ${LIMITS.documents} files.`, { documents: `At most ${LIMITS.documents} files per record.` });
@@ -310,6 +477,7 @@ async function uploadSupportingDocuments(user, id, files) {
   await db.runTransaction(async transaction => {
     const latest = await transaction.get(recordRef);
     if (!latest.exists) throw fail(404, "Historical record not found.");
+    if (latest.data().recordStatus !== RECORD_STATUS.RECORDED) throw fail(409, "Restore the archived record before adding files.");
     const documents = latest.data().supportingDocuments || [];
     const known = new Set(documents.map(doc => doc.sha256));
     const additions = stored.filter(doc => !known.has(doc.sha256));
@@ -343,7 +511,10 @@ async function streamSupportingDocument(user, id, documentId, response) {
 module.exports = {
   COLLECTION, RECORD_TYPE, RECORD_STATUS, LIMITS,
   normalizeHistoricalRecordInput,
-  createHistoricalRecord, getHistoricalRecord, listHistoricalRecords, listOptions,
+  createHistoricalRecord, getHistoricalRecord, listHistoricalRecords, listOptions, updateHistoricalRecord,
+  archiveHistoricalRecord: (user, id, input, options) => setHistoricalRecordArchived(user, id, input, true, options),
+  restoreHistoricalRecord: (user, id, input, options) => setHistoricalRecordArchived(user, id, input, false, options),
+  exactDuplicateKey,
   uploadSupportingDocuments, streamSupportingDocument,
   assertDocumentStorageAvailable: () => { storageConfig(true); },
 };

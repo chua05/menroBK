@@ -41,6 +41,9 @@ router.get("/options", ...viewers, controller.listOptions);
 router.get("/", ...viewers, controller.list);
 router.post("/", ...admin, controller.create);
 router.get("/:id", ...viewers, controller.get);
+router.patch("/:id", ...admin, controller.update);
+router.patch("/:id/archive", ...admin, controller.archive);
+router.patch("/:id/restore", ...admin, controller.restore);
 router.put("/:id/documents", ...admin, evidenceUploadMaintenanceGate, uploadLimiter, uploadConcurrencyGuard, documentStorageGate, handleDocumentUpload, controller.uploadDocuments);
 router.get("/:id/documents/:documentId", ...viewers, controller.downloadDocument);
 
