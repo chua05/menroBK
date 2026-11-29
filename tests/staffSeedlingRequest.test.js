@@ -540,7 +540,7 @@ async function releaseFrom(inventoryId, quantity) {
   return memory.records("seedlingInventory").get(inventoryId);
 }
 
-test("release persists calculated stock status: exactly 30% is Limited, 0 is Out of Stock, legacy baseline is Needs Review", async () => {
+test("release persists calculated stock status: exactly 30% is Limited, 0 is Out of Stock, legacy baseline is estimated", async () => {
   const base = { species: "Cedar", initialQuantity: 100, totalReceivedQuantity: 100, reservedQuantity: 0, distributedQuantity: 0 };
   memory.records("seedlingInventory").set("cedar", { ...base, currentQuantity: 32, availableQuantity: 32, status: "Available", stockStatus: "Available" });
   const above = await releaseFrom("cedar", 1);
@@ -549,9 +549,11 @@ test("release persists calculated stock status: exactly 30% is Limited, 0 is Out
   assert.equal(limited.currentQuantity, 30); assert.equal(limited.stockStatus, "Limited"); assert.equal(limited.status, "Limited");
   const out = await releaseFrom("cedar", 30);
   assert.equal(out.currentQuantity, 0); assert.equal(out.stockStatus, "Out of Stock"); assert.equal(out.status, "Out of Stock");
-  memory.records("seedlingInventory").set("legacy", { species: "Legacy", initialQuantity: 100, replenishmentCycle: 1, currentQuantity: 10, availableQuantity: 10, reservedQuantity: 0, distributedQuantity: 0, status: "Available", stockStatus: "Available" });
-  const review = await releaseFrom("legacy", 2);
-  assert.equal(review.currentQuantity, 8); assert.equal(review.stockStatus, "Needs Review");
+  memory.records("seedlingInventory").set("legacy", { species: "Legacy", initialQuantity: 100, replenishmentCycle: 1, currentQuantity: 10, availableQuantity: 10, reservedQuantity: 0, distributedQuantity: 30, status: "Available", stockStatus: "Available" });
+  const legacy = await releaseFrom("legacy", 2);
+  // 8 left against an estimated 8 + 32 distributed = 20% -> Limited; no received total is written.
+  assert.equal(legacy.currentQuantity, 8); assert.equal(legacy.stockStatus, "Limited"); assert.equal(legacy.distributedQuantity, 32);
+  assert.equal(legacy.totalReceivedQuantity, undefined);
 });
 
 test("release from a reconciling legacy batch (no stored total) persists the same status a read calculates", async () => {

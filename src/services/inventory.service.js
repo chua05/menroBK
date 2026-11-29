@@ -37,7 +37,9 @@ const withComputedStock = (item) => {
     stockStatus: computed.status,
     totalReceivedQuantity: computed.totalReceivedQuantity,
     remainingStockPercent: computed.remainingPercent,
-    stockBaselineIssue: computed.baselineIssue,
+    // "estimated" baselines are operational only and are never written back.
+    stockBaselineQuantity: computed.baselineQuantity,
+    stockBaselineSource: computed.baselineSource,
   };
 };
 
@@ -646,10 +648,16 @@ const addInventoryStock =
           Number(currentData.reservedQuantity || 0) === 0;
         const baseline = neverReceivedAny ? 0 : resolveReceivedBaseline(currentData);
         const newTotalReceived = baseline === null ? null : baseline + quantityToAdd;
-        const newStatus =
-          calculateInventoryStatus(newAvailableQuantity, newTotalReceived);
-
         const replenishmentCycle = Number(currentData.replenishmentCycle || 0) + 1;
+        // Status from the quantities being saved; an unproven total falls back to the
+        // operational estimate, which is not persisted.
+        const newStatus = stockStatusForRecord({
+          ...currentData,
+          availableQuantity: newAvailableQuantity,
+          currentQuantity: newAvailableQuantity,
+          replenishmentCycle,
+          ...(newTotalReceived === null ? {} : { totalReceivedQuantity: newTotalReceived }),
+        }).status;
         const now = Timestamp.now();
         await createReplenishmentNotificationsInTransaction(transaction, {
           inventoryId: id,

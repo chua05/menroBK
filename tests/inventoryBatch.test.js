@@ -147,19 +147,27 @@ test("restock on baseline-known record updates total and status", async () => {
   assert.equal(adjusted.stockStatus, "Available");
 });
 
-test("restock on legacy restocked record leaves total missing and shows Needs Review", async () => {
+test("restock on legacy restocked record leaves total missing and uses an estimated, unsaved baseline", async () => {
   table("seedlingInventory").set("legacy-1", {
     species: "Narra", initialQuantity: 100, currentQuantity: 5, availableQuantity: 5,
     replenishmentCycle: 1, isDeleted: false, status: "Limited", stockStatus: "Limited",
   });
   const adjusted = await inventoryService.addInventoryStock("legacy-1", 10, "staff-1");
   assert.equal(adjusted.totalReceivedQuantity, null);
-  assert.equal(adjusted.stockStatus, "Needs Review");
+  // At least the initial 100 was received, so 15 on hand is at most 15%: Limited, not 100% Available.
+  assert.equal(adjusted.stockStatus, "Limited");
   const read = await inventoryService.getInventoryById("legacy-1");
   assert.equal(read.totalReceivedQuantity, null);
-  assert.equal(read.stockStatus, "Needs Review");
-  assert.ok(read.stockBaselineIssue);
-  const list = await inventoryService.getAllInventory({ status: "Needs Review" });
+  assert.equal(read.stockStatus, "Limited");
+  assert.equal(read.stockBaselineQuantity, 100);
+  assert.equal(read.stockBaselineSource, "estimated");
+  assert.equal(read.stockBaselineIssue, undefined);
+  const stored = table("seedlingInventory").get("legacy-1");
+  assert.equal(stored.totalReceivedQuantity, undefined);
+  assert.equal(stored.stockBaselineQuantity, undefined);
+  assert.equal(stored.stockStatus, "Limited");
+  assert.deepEqual(await inventoryService.getAllInventory({ status: "Needs Review" }), []);
+  const list = await inventoryService.getAllInventory({ status: "Limited" });
   assert.ok(list.some((item) => item.id === "legacy-1"));
 });
 
@@ -169,10 +177,37 @@ test("update ignores client stockStatus", async () => {
   await inventoryController.updateInventory({ params: { id: created.id }, body: { stockStatus: "Limited", description: "x" }, user: { uid: "s" } }, res);
   assert.equal(res.result.code, 200);
   assert.equal(res.result.body.data.stockStatus, "Available");
-  const only = response();
-  await inventoryController.updateInventory({ params: { id: created.id }, body: { stockStatus: "Limited" }, user: { uid: "s" } }, only);
-  assert.equal(only.result.code, 200);
-  assert.equal(only.result.body.data.stockStatus, "Available");
+});
+
+test("a status-only update is rejected as a validation error and writes nothing", async () => {
+  const created = await inventoryService.createInventory({ ...validPayload(), createdBy: "staff-1" });
+  const before = { ...table("seedlingInventory").get(created.id) };
+  for (const body of [{ stockStatus: "Limited" }, { status: "Out of Stock" }, { stockStatus: "Available", status: "Available" }]) {
+    const res = response();
+    await inventoryController.updateInventory({ params: { id: created.id }, body, user: { uid: "s" } }, res);
+    assert.equal(res.result.code, 400, JSON.stringify(body));
+    assert.equal(res.result.body.success, false);
+    assert.match(res.result.body.message, /calculated automatically/i);
+    assert.deepEqual(table("seedlingInventory").get(created.id), before);
+  }
+});
+
+test("legacy batch with a reliable initial quantity and missing distribution counters is not shown as 100% Available", async () => {
+  const stored = { species: "Narra", isDeleted: false, initialQuantity: 100, currentQuantity: 5, availableQuantity: 5,
+    status: "Available", stockStatus: "Available" };
+  table("seedlingInventory").set("legacy-missing-counters", { ...stored });
+  const read = await inventoryService.getInventoryById("legacy-missing-counters");
+  assert.equal(read.stockStatus, "Limited");
+  assert.equal(read.stockBaselineQuantity, 100);
+  assert.equal(read.stockBaselineSource, "estimated");
+  assert.equal(read.remainingStockPercent, 5);
+  assert.equal(read.totalReceivedQuantity, null);
+  const listed = (await inventoryService.getAllInventory({})).find((item) => item.id === "legacy-missing-counters");
+  assert.equal(listed.stockStatus, "Limited");
+  assert.ok((await inventoryService.getAllInventory({ status: "Limited" })).some((item) => item.id === "legacy-missing-counters"));
+  assert.ok(!(await inventoryService.getAllInventory({ status: "Available" })).some((item) => item.id === "legacy-missing-counters"));
+  // Reading never invents transactions or rewrites quantities.
+  assert.deepEqual(table("seedlingInventory").get("legacy-missing-counters"), stored);
 });
 
 test("restock of a batch created empty gets a known baseline", async () => {
@@ -194,7 +229,8 @@ test("restock never invents a baseline for null/empty initialQuantity or non-emp
     table("seedlingInventory").set(id, { species: "Narra", isDeleted: false, ...fields });
     const adjusted = await inventoryService.addInventoryStock(id, 10, "staff-1");
     assert.equal(adjusted.totalReceivedQuantity, null, id);
-    assert.equal(adjusted.stockStatus, "Needs Review", id);
+    assert.equal(adjusted.stockStatus, "Available", id);
+    assert.equal(adjusted.stockBaselineSource, "estimated", id);
     assert.equal(table("seedlingInventory").get(id).totalReceivedQuantity, undefined, id);
   }
 });
@@ -202,10 +238,42 @@ test("restock never invents a baseline for null/empty initialQuantity or non-emp
 test("restock of an unprovable pre-counter legacy batch never persists a total", async () => {
   table("seedlingInventory").set("pre-counter", { species: "Narra", isDeleted: false, initialQuantity: 100, currentQuantity: 50, availableQuantity: 50, distributedQuantity: 250 });
   const adjusted = await inventoryService.addInventoryStock("pre-counter", 10, "staff-1");
-  assert.equal(adjusted.stockStatus, "Needs Review");
+  // 60 on hand against an estimated 60 + 250 distributed = 19% -> Limited, with nothing persisted as a received total.
+  assert.equal(adjusted.stockStatus, "Limited");
+  assert.equal(table("seedlingInventory").get("pre-counter").stockStatus, "Limited");
   assert.equal(table("seedlingInventory").get("pre-counter").totalReceivedQuantity, undefined);
   table("seedlingInventory").set("proven", { species: "Narra", isDeleted: false, initialQuantity: 100, currentQuantity: 30, availableQuantity: 30, distributedQuantity: 70 });
   const ok = await inventoryService.addInventoryStock("proven", 10, "staff-1");
   assert.equal(ok.totalReceivedQuantity, 110);
   assert.equal(ok.stockStatus, "Available");
+});
+
+test("a record still stored as Needs Review is read and saved with one of the three statuses, quantities untouched", async () => {
+  const stored = { species: "Narra", isDeleted: false, initialQuantity: 100, replenishmentCycle: 2,
+    currentQuantity: 20, availableQuantity: 20, distributedQuantity: 80, reservedQuantity: 0,
+    status: "Needs Review", stockStatus: "Needs Review" };
+  table("seedlingInventory").set("stale-review", { ...stored });
+  const read = await inventoryService.getInventoryById("stale-review");
+  assert.equal(read.stockStatus, "Limited");
+  assert.equal(read.stockBaselineSource, "estimated");
+  const listed = (await inventoryService.getAllInventory({})).find((item) => item.id === "stale-review");
+  assert.equal(listed.stockStatus, "Limited");
+  assert.deepEqual(await inventoryService.getAllInventory({ status: "Needs Review" }), []);
+  const available = (await inventoryService.getAvailableInventoryItems()).find((item) => item.id === "stale-review");
+  assert.ok(available, "batch with stock on hand is listed as available to request");
+  assert.equal(available.stockStatus, "Limited");
+  const rejected = response();
+  await inventoryController.updateInventory({ params: { id: "stale-review" }, body: { stockStatus: "Needs Review" }, user: { uid: "admin-1" } }, rejected);
+  assert.equal(rejected.result.code, 400);
+  // A genuine edit saves the recalculated status alongside it.
+  const res = response();
+  await inventoryController.updateInventory({ params: { id: "stale-review" }, body: { description: "Rechecked" }, user: { uid: "admin-1" } }, res);
+  assert.equal(res.result.code, 200);
+  assert.equal(res.result.body.data.stockStatus, "Limited");
+  const after = table("seedlingInventory").get("stale-review");
+  assert.equal(after.stockStatus, "Limited");
+  for (const field of ["initialQuantity", "currentQuantity", "availableQuantity", "distributedQuantity", "reservedQuantity", "replenishmentCycle"]) {
+    assert.equal(after[field], stored[field], field);
+  }
+  assert.equal(after.totalReceivedQuantity, undefined);
 });

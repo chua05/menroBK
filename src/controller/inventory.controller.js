@@ -121,8 +121,13 @@ const updateInventory = async (req, res) => {
       updateData.description = clean(req.body.description);
       if (updateData.description.length > 500) throw new Error("Description must not exceed 500 characters.");
     }
-    const statusOnly = req.body?.stockStatus !== undefined || req.body?.status !== undefined;
-    if (Object.keys(updateData).length === 0 && !statusOnly) throw new Error("No editable inventory fields provided.");
+    const statusSent = req.body?.stockStatus !== undefined || req.body?.status !== undefined;
+    if (Object.keys(updateData).length === 0) {
+      // A status-only request changes nothing: reporting success would mislead the caller.
+      throw new Error(statusSent
+        ? "Stock status is calculated automatically from the quantities and cannot be set manually."
+        : "No editable inventory fields provided.");
+    }
     const inventory = await updateInventoryById(req.params.id, updateData, req.user.uid);
     return res.status(200).json({ success: true, message: "Seedling record updated successfully.", data: inventory });
   } catch (error) {
