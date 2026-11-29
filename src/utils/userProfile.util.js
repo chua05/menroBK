@@ -1,3 +1,5 @@
+const { BARANGAY_SET, MUNICIPALITY } = require("../config/municipality");
+
 const USER_TYPES = [
   "Barangay Official", "Volunteer", "Organization Member",
   "Student / School Representative", "Government Employee",
@@ -13,6 +15,9 @@ function validateParticipantProfile(input = {}) {
   if (!USER_TYPES.includes(userType)) throw new Error("Please select a sector.");
   if (["Barangay Official", "Volunteer"].includes(userType) && !barangay) {
     throw new Error("Please select your barangay.");
+  }
+  if (["Barangay Official", "Volunteer"].includes(userType) && !BARANGAY_SET.has(barangay)) {
+    throw new Error(`Please select a valid barangay in ${MUNICIPALITY}.`);
   }
   const errors = {
     "Organization Member": "Please enter your organization name.",

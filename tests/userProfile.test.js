@@ -10,8 +10,8 @@ const {
 test("all supported participant sectors validate with their required identity", () => {
   assert.equal(USER_TYPES.length, 7);
   const profiles = {
-    "Barangay Official": { barangay: "North Poblacion" },
-    Volunteer: { barangay: "South Poblacion" },
+    "Barangay Official": { barangay: "ZoneIPoblacion" },
+    Volunteer: { barangay: "ZoneIIPoblacion" },
     "Organization Member": { userTypeDetail: "Bulan Environment Group" },
     "Student / School Representative": { userTypeDetail: "Bulan National High School" },
     "Government Employee": { userTypeDetail: "Municipal Environment Office" },
@@ -19,8 +19,8 @@ test("all supported participant sectors validate with their required identity", 
     Other: { userTypeDetail: "Community Resident" },
   };
   const validated = USER_TYPES.map((userType) => validateParticipantProfile({ userType, ...profiles[userType] }));
-  assert.equal(validated[0].organization, "North Poblacion");
-  assert.equal(validated[1].organization, "South Poblacion");
+  assert.equal(validated[0].organization, "ZoneIPoblacion");
+  assert.equal(validated[1].organization, "ZoneIIPoblacion");
   const student = validated[3];
   assert.equal(student.affiliationName, "Bulan National High School");
   assert.equal(isParticipantProfileComplete({ ...student, fullName: "Test", username: "test", contactNumber: "09171234567" }), true);

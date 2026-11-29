@@ -75,3 +75,28 @@ test("registerUser rejects invalid location before creating auth user", async ()
   assert.equal(calls.createUser.length, 0);
   assert.equal(calls.created.length, 0);
 });
+
+const barangayBase = { ...base, userType: "Volunteer", userTypeDetail: "" };
+
+test("registerUser persists a verified barangay for the barangay sectors", async () => {
+  const user = await registerUser({ ...barangayBase, barangay: "Sigad", province: "Sorsogon", municipality: "Bulan" });
+  assert.equal(calls.created[0].data.barangay, "Sigad");
+  assert.equal(calls.created[0].data.province, "Sorsogon");
+  assert.equal(calls.created[0].data.municipality, "Bulan");
+  assert.equal(user.barangay, "Sigad");
+});
+
+test("registerUser rejects a barangay outside the Bulan dataset before creating the auth user", async () => {
+  await assert.rejects(registerUser({ ...barangayBase, barangay: "Atlantis" }), { message: "Please select a valid barangay in Bulan." });
+  assert.equal(calls.createUser.length, 0);
+  assert.equal(calls.created.length, 0);
+});
+
+test("registerUser still requires barangay for Barangay Official and Volunteer", async () => {
+  await assert.rejects(registerUser({ ...barangayBase, userType: "Barangay Official", barangay: "" }), { message: "Please select your barangay." });
+});
+
+test("registerUser does not require or store barangay for other sectors", async () => {
+  await registerUser({ ...base, barangay: "Atlantis" });
+  assert.equal(calls.created[0].data.barangay, "");
+});
