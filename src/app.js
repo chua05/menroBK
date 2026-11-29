@@ -29,6 +29,7 @@ const verifiedPlantingCohortRoutes = require("./routes/verifiedPlantingCohort.ro
 const sampleMonitoringVisitRoutes = require("./routes/sampleMonitoringVisit.routes");
 const sampleMonitoringInformationRoutes = require("./routes/sampleMonitoringInformation.routes");
 const permanentSampleAnalyticsRoutes = require("./routes/permanentSampleAnalytics.routes");
+const historicalPlantingRecordRoutes = require("./routes/historicalPlantingRecord.routes");
 
 const app = express();
 
@@ -108,6 +109,7 @@ app.use("/api/verified-planting-cohorts", verifiedPlantingCohortRoutes);
 app.use("/api/verified-sample-monitoring", sampleMonitoringVisitRoutes);
 app.use("/api/sample-monitoring-information", sampleMonitoringInformationRoutes);
 app.use("/api/permanent-sample-analytics", permanentSampleAnalyticsRoutes);
+app.use("/api/historical-planting-records", historicalPlantingRecordRoutes);
 
 // ---------------------------------------------
 // 404
