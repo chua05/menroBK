@@ -1,5 +1,5 @@
 const {
-  createMonitoringRecord, getAllMonitoringRecords, getMonitoringRecordById,
+  createMonitoringRecord, createHistoricalMonitoringObservation, getAllMonitoringRecords, getMonitoringRecordById,
   getMonitoringRecordsByParticipantId, updateMonitoringRecord,
   reviewMonitoringObservation, returnMonitoringObservation,
   approveMonitoringObservation, rejectMonitoringObservation,
@@ -18,10 +18,16 @@ async function addMonitoringRecord(req, res, observationType = "official") {
       return res.status(403).json({ success: false, message: "Only MENRO Staff can submit legacy monitoring observations." });
     }
     const {
-      plantingReportId, totalMonitored, healthyCount, damagedCount, deadCount,
+      plantingReportId, historicalRecordId, totalMonitored, healthyCount, damagedCount, deadCount,
       maturityStatus, monitoredDate, remarks,
     } = req.body || {};
-    if (!plantingReportId || totalMonitored === undefined || healthyCount === undefined ||
+    // A field assessment of a Historical Planting Record names the record instead of a planting report.
+    const historical = historicalRecordId !== undefined;
+    if (historical && (plantingReportId || observationType !== "official" || req.body?.evidenceManifest ||
+        !/^[A-Za-z0-9_-]{1,128}$/.test(String(historicalRecordId)))) {
+      return res.status(400).json({ success: false, message: "A historical field assessment needs one historical record and an original geotagged photo." });
+    }
+    if ((!plantingReportId && !historical) || totalMonitored === undefined || healthyCount === undefined ||
         damagedCount === undefined || deadCount === undefined || !maturityStatus || !monitoredDate) {
       return res.status(400).json({ success: false, message: "All required monitoring fields must be provided." });
     }
@@ -47,7 +53,7 @@ async function addMonitoringRecord(req, res, observationType = "official") {
     }
 
     const imageDetails = await validateImageBuffer(req.file.buffer);
-    const [captureEvidence] = await require("../services/evidenceCaptureSession.service").resolveSubmissionEvidence({
+    const [captureEvidence] = historical ? [] : await require("../services/evidenceCaptureSession.service").resolveSubmissionEvidence({
       actorId: req.user.uid,
       workflow: observationType === "early" ? "monitoring-early" : "monitoring-official",
       binding: { plantingReportId, siteId: req.body?.siteId },
@@ -70,9 +76,9 @@ async function addMonitoringRecord(req, res, observationType = "official") {
     }
     const captureAudit = validateMonitoringEvidenceTimestamp(metadata, String(monitoredDate), new Date());
 
-    const record = await createMonitoringRecord({
+    const record = await (historical ? createHistoricalMonitoringObservation : createMonitoringRecord)({
       idempotencyKey: req.headers?.["idempotency-key"],
-      plantingReportId,
+      ...(historical ? { historicalRecordId: String(historicalRecordId) } : { plantingReportId }),
       totalMonitored: monitoredTotal,
       healthyCount: counts[0], damagedCount: counts[1], deadCount: counts[2],
       maturityStatus, monitoredDate: String(monitoredDate),
@@ -84,6 +90,8 @@ async function addMonitoringRecord(req, res, observationType = "official") {
     return res.status(201).json({ success: true, message: "Monitoring record submitted successfully.", data: record });
   } catch (error) {
     if (require("../services/evidenceWorkflow.service").workflowErrorResponse(res, error)) return;
+    // Historical submissions report their workflow status; regular submissions keep their existing responses.
+    if (req.body?.historicalRecordId !== undefined && error.code && [403, 404, 409, 422].includes(error.status)) return res.status(error.status).json({ success: false, code: error.code, message: error.message });
     const status = error.message === "Planting report not found." || error.message === "Planting site not found." ? 404 : 400;
     return res.status(status).json({ success: false, message: error.message });
   }

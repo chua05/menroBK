@@ -99,3 +99,40 @@ test("a linked request without a counted regular report keeps the historical rec
     assert.deepEqual(result.meta.historicalPlanting.excludedAsAlreadyReported, []);
   } finally { data.plantingReports[0].verificationStatus = saved; }
 });
+
+// Tree Survival Monitoring of historical plantings: only approved field assessments reach the survival analytics.
+const approvedAssessment = (overrides = {}) => ({ id: "OBS-H1", workflowVersion: 2, observationType: "official", monitoredDate: "2026-10-05",
+  totalMonitored: 50, healthyCount: 40, damagedCount: 5, deadCount: 5, cohortQuantityAtObservation: 50, isFullCohortAssessment: true,
+  reviewStatus: "Approved", adminDecision: "Approve", adminDecidedBy: "admin-1", adminDecidedAt: "2026-10-06", staffReviewedBy: "staff-2", staffReviewedAt: "2026-10-05", ...overrides });
+const historicalLifecycle = (history, overrides = {}) => ({ id: "MON-hist", recordType: "monitoringLifecycle", sourceRecordType: "HISTORICAL",
+  historicalRecordId: "HPR-2026-001", plantingReportId: "", siteId: "site-2", siteName: "Zone 1 Riverbank", barangay: "Zone 1 (Poblacion)", species: "",
+  quantityPlanted: 50, authoritativePlantingDate: "2019-06-05", startMonitoringDate: "2026-09-01", monitoringEndDate: "2028-09-01",
+  monitoringMethod: "HISTORICAL_FIELD_ASSESSMENT", history, ...overrides });
+
+test("approved historical field assessments feed survival, tree condition and survival trend; others do not", async () => {
+  const withLifecycle = async (lifecycle) => {
+    data.monitoringRecords = [lifecycle];
+    try { return await getDashboard({}); } finally { data.monitoringRecords = []; }
+  };
+  const registered = await withLifecycle(historicalLifecycle([]));
+  assert.equal(registered.summary.overallSurvivalRate, null, "a registered, unmonitored lifecycle adds no survival figure");
+  assert.deepEqual(registered.monitoringConditions.map((row) => row.count), [0, 0, 0]);
+
+  for (const reviewStatus of ["Pending Review", "Reviewed", "Returned for Rechecking", "Rejected"]) {
+    const result = await withLifecycle(historicalLifecycle([approvedAssessment({ reviewStatus, adminDecision: null, adminDecidedBy: null, adminDecidedAt: null })]));
+    assert.equal(result.summary.overallSurvivalRate, null, `${reviewStatus} must not count`);
+  }
+
+  const approved = await withLifecycle(historicalLifecycle([approvedAssessment()]));
+  assert.equal(approved.summary.overallSurvivalRate, 90);
+  assert.deepEqual(Object.fromEntries(approved.monitoringConditions.map((row) => [row.condition, row.count])), { Healthy: 40, Damaged: 5, Dead: 5 });
+  assert.equal(approved.survivalTrend.find((row) => row.period === "Oct 2026").rate, 90);
+  assert.equal(approved.barangaySurvival.find((row) => row.barangay === "Zone 1 (Poblacion)").rate, 90);
+  assert.equal(approved.summary.totalTreesPlanted, 110, "monitoring never changes planted totals");
+
+  // Partial coverage follows the existing analytics rule (full-cohort assessments only), unchanged here.
+  const partial = await withLifecycle(historicalLifecycle([approvedAssessment({ totalMonitored: 20, healthyCount: 18, damagedCount: 1, deadCount: 1, isFullCohortAssessment: false })]));
+  assert.equal(partial.summary.overallSurvivalRate, null);
+  const archived = await withLifecycle(historicalLifecycle([approvedAssessment()], { archived: true }));
+  assert.equal(archived.summary.overallSurvivalRate, null, "an archived historical record's monitoring leaves the analytics");
+});

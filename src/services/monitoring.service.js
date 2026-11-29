@@ -261,6 +261,14 @@ function present(record) {
     locationCapturedAt: latest.photoTakenAt || null,
     nextMonitoringDate: status === "Monitoring Completed" ? null : record.nextMonitoringDate || null,
   };
+  // A historical planting is Monitored only once an assessment has been approved; a submitted, reviewed or
+  // returned assessment never marks it monitored.
+  if (record.sourceRecordType === "HISTORICAL") {
+    const approved = history.filter((entry) => isValidatedMonitoringObservation(entry, record));
+    output.monitoringStatus = approved.length ? "Monitored" : "Not Yet Monitored";
+    // The cohort condition shown is the latest approved assessment, never a pending one.
+    output.condition = approved.length ? approved.at(-1).condition || "Not Yet Monitored" : "Not Yet Monitored";
+  }
   delete output.photoUrl;
   delete output.privateEvidence;
   delete output.imageHash;
@@ -461,121 +469,8 @@ async function createMonitoringRecordImpl(data) {
           timestamp: now,
         }
       );
-      const entry = {
-        id: observationId,
-        ...(privateEvidence ? { privateEvidence, hasEvidence: true } : {}),
-        workflowVersion: 2,
-        observationType,
-        observationPolicyVersion: 1,
-        originalReporterId: data.monitoredBy,
-        monitoredAt: now,
-        monitoredDate: data.monitoredDate,
-        monitoredBy: data.monitoredBy,
-        healthyCount: healthy,
-        damagedCount: damaged,
-        deadCount: dead,
-        totalMonitored,
-        cohortQuantityAtObservation: authoritativeQuantity,
-        isFullCohortAssessment: totalMonitored === authoritativeQuantity,
-        survivingCount: healthy + damaged,
-        survivalRate: calculateSurvivalRate(healthy, damaged, totalMonitored),
-        mortalityRate: Number(((dead / totalMonitored) * 100).toFixed(2)),
-        condition: deriveCondition(healthy, damaged, dead, totalMonitored),
-        maturityStatus: data.maturityStatus,
-        remarks: data.remarks || "",
-        photoName: data.file.originalname,
-        photoType: data.file.mimetype,
-        photoSize: data.file.size,
-        evidenceSource: data.captureEvidence ? "browser-camera" : "original-exif",
-        locationSource: data.captureEvidence ? "Browser Capture Session" : "Photo Metadata",
-        locationAccuracyMeters: data.captureEvidence?.accuracyMeters ?? null,
-        captureSessionAuditId: data.captureEvidence?.id || null,
-        verificationPolicyVersion: 1,
-        photoUrl: saved.url,
-        imageHash: data.imageHash,
-        imageDetails: data.imageDetails,
-        latitude,
-        longitude,
-        photoTakenAt: data.metadata.capturedAt && !Number.isNaN(new Date(data.metadata.capturedAt).getTime())
-          ? Timestamp.fromDate(new Date(data.metadata.capturedAt))
-          : null,
-        captureTimestamp: data.metadata.captureTimestamp
-          ? Timestamp.fromDate(new Date(data.metadata.captureTimestamp)) : null,
-        captureTimestampRaw: data.metadata.captureTimestampRaw || "",
-        captureDateManila: data.metadata.captureDateManila || "",
-        captureTimezoneSource: data.metadata.captureTimezoneSource || "",
-        captureTimestampValid: data.metadata.captureTimestampValid === true,
-        uploadedAt: now,
-        siteGpsDistanceMeters: distance,
-        siteGpsValid: inside,
-        automatedVerificationStatus: inside ? "Passed Automated Check" : "Flagged",
-        suspiciousFlags: inside ? [] : ["OUTSIDE_REGISTERED_SITE"],
-        reviewStatus: PHASE_TWO_STATUSES.PENDING,
-        reviewVersion: 0,
-        revisionNumber: 1,
-        staffReviewedBy: null,
-        staffReviewedAt: null,
-        staffReviewRemarks: "",
-        returnedBy: null,
-        returnedAt: null,
-        returnReason: "",
-        adminDecision: null,
-        adminDecidedBy: null,
-        adminDecidedAt: null,
-        adminRemarks: "",
-        adminRejectionReason: "",
-        createdAt: now,
-      };
-      entry.revisionHistory = [{
-        revisionNumber: 1,
-        action: "Submitted",
-        submittedBy: data.monitoredBy,
-        submittedAt: now,
-        monitoredDate: entry.monitoredDate,
-        healthyCount: healthy,
-        damagedCount: damaged,
-        deadCount: dead,
-        totalMonitored,
-        maturityStatus: entry.maturityStatus,
-        remarks: entry.remarks,
-        evidenceRevision: 1,
-        evidenceRef: {
-          ...(privateEvidence ? { privateEvidence } : {}),
-          photoUrl: saved.url,
-          imageHash: data.imageHash,
-          photoName: entry.photoName,
-          photoType: entry.photoType,
-          photoSize: entry.photoSize,
-          evidenceSource: entry.evidenceSource,
-          locationSource: entry.locationSource,
-          locationAccuracyMeters: entry.locationAccuracyMeters,
-          captureSessionAuditId: entry.captureSessionAuditId,
-          verificationPolicyVersion: 1,
-          latitude,
-          longitude,
-          capturedAt: entry.photoTakenAt,
-          captureTimestamp: entry.captureTimestamp,
-          captureTimestampRaw: entry.captureTimestampRaw,
-          captureDateManila: entry.captureDateManila,
-          captureTimezoneSource: entry.captureTimezoneSource,
-          captureTimestampValid: entry.captureTimestampValid,
-          uploadedAt: now,
-          siteGpsDistanceMeters: distance,
-          siteGpsValid: inside,
-          automatedVerificationStatus: entry.automatedVerificationStatus,
-          suspiciousFlags: entry.suspiciousFlags,
-        },
-      }];
-      entry.currentEvidenceRevision = 1;
-      entry.auditHistory = [{
-        action: "Submitted",
-        actorId: data.monitoredBy,
-        actorRole: data.actorRole,
-        fromStatus: null,
-        toStatus: PHASE_TWO_STATUSES.PENDING,
-        revisionNumber: 1,
-        actedAt: now,
-      }];
+      const entry = buildObservationEntry({ observationId, privateEvidence, observationType, data, now, healthy, damaged, dead,
+        totalMonitored, authoritativeQuantity, saved, latitude, longitude, distance, inside });
       const updatedHistory = [...history, entry];
       const nextMonitoringDate = officialNextMonitoringDate(updatedHistory, current);
       const payload = {
@@ -629,6 +524,264 @@ async function createMonitoringRecordImpl(data) {
   }
   const result = await lifecycleRef.get();
   return present({ id: result.id, ...result.data() });
+}
+
+// ------------------------------------------------------------
+// Field assessments of Historical Planting Record lifecycles (MENRO Staff). Same observation structure,
+// evidence rules, Staff review and Admin approval as planting-report lifecycles; only the cohort source
+// differs: the Recorded historical record and its registered lifecycle (never created here).
+// ------------------------------------------------------------
+const historicalRecords = db.collection("historicalPlantingRecords");
+function historicalCohort(record) {
+  if (!record || record.recordType !== "HISTORICAL") throw workflowError("HISTORICAL_RECORD_NOT_FOUND", "Historical planting record not found.", 404);
+  if (record.recordStatus !== "Recorded") throw workflowError("HISTORICAL_RECORD_NOT_MONITORABLE", "Only Recorded historical plantings can be monitored.");
+  const quantity = Number(record.totalTreesPlanted);
+  if (!Number.isInteger(quantity) || quantity <= 0) throw workflowError("HISTORICAL_RECORD_NOT_MONITORABLE", "The historical record has no valid Total Trees Planted.");
+  return { quantity, siteId: record.plantingSite?.id || "" };
+}
+async function createHistoricalMonitoringObservation(data) {
+  if (data.actorRole !== "staff") {
+    throw workflowError("MONITORING_ACTION_FORBIDDEN", "Only MENRO Staff can submit field assessments.", 403);
+  }
+  const { idempotencyKey, file, imageDetails, metadata, imageHash, captureEvidence, ...payload } = data;
+  return require("./evidenceWorkflow.service").runWorkflow({ actor: { uid: data.monitoredBy },
+    workflow: "monitoring-official", target: `historical:${data.historicalRecordId}`, key: idempotencyKey, payload, files: [file] },
+  operation => createHistoricalMonitoringObservationImpl({ ...data, workflowOperation: operation }),
+  link => getMonitoringRecordById(link.recordId));
+}
+async function createHistoricalMonitoringObservationImpl(data) {
+  const observationType = "official";
+  const recordRef = historicalRecords.doc(data.historicalRecordId);
+  const recordDoc = await recordRef.get();
+  if (!recordDoc.exists) throw workflowError("HISTORICAL_RECORD_NOT_FOUND", "Historical planting record not found.", 404);
+  const record = recordDoc.data();
+  const { quantity, siteId } = historicalCohort(record);
+  if (!record.monitoringLifecycleId) throw workflowError("HISTORICAL_MONITORING_NOT_REGISTERED", "This historical record has no monitoring lifecycle.");
+  const totalMonitored = Number(data.totalMonitored), healthy = Number(data.healthyCount), damaged = Number(data.damagedCount), dead = Number(data.deadCount);
+  if (!Number.isInteger(totalMonitored) || totalMonitored <= 0 || totalMonitored > quantity) {
+    throw new Error(`Total trees checked must be between 1 and the Total Trees Planted (${quantity}).`);
+  }
+  if (![healthy, damaged, dead].every((value) => Number.isInteger(value) && value >= 0) || healthy + damaged + dead !== totalMonitored) {
+    throw new Error("Healthy, damaged, and dead counts must equal the total trees checked.");
+  }
+  parseDateOnly(data.monitoredDate, "Date monitored must be a valid calendar date.");
+  const today = todayInBulan();
+  if (data.monitoredDate > today) throw new Error("Date monitored cannot be in the future.");
+  // Field assessments need an original geotagged photo; the planting itself predates the system, the assessment does not.
+  const missing = value => value === null || value === undefined || String(value).trim() === "";
+  const latitude = missing(data.metadata?.latitude) ? NaN : Number(data.metadata.latitude);
+  const longitude = missing(data.metadata?.longitude) ? NaN : Number(data.metadata.longitude);
+  if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) {
+    throw new Error("This photo does not contain GPS location metadata. Please upload an original geotagged photo with location information.");
+  }
+  const siteDoc = await sites.doc(siteId).get();
+  if (!siteDoc.exists) throw new Error("Planting site not found.");
+  const site = siteDoc.data();
+  const distance = calculateDistanceMeters(latitude, longitude, Number(site.latitude), Number(site.longitude));
+  const inside = Array.isArray(site.polygon) && site.polygon.length >= 3
+    ? isPointInPolygon(latitude, longitude, site.polygon)
+    : distance <= SITE_TOLERANCE_METERS;
+
+  const id = record.monitoringLifecycleId;
+  const lifecycleRef = monitoringCollection.doc(id);
+  const hashRef = evidenceHashes.doc(data.imageHash);
+  const operation = data.workflowOperation;
+  const observationId = operation?.observationId || `OBS-${crypto.randomUUID()}`;
+  const privateEvidence = operation ? await require("./evidenceWorkflow.service").workflow().upload(
+    operation, 0, data.file, { recordId: observationId, evidenceType: "monitoring-official",
+      verification: { capturedAt: data.metadata.capturedAt || null,
+        latitude, longitude, gpsValid: true, timestampValid: data.metadata.captureTimestampValid === true,
+        siteGpsValid: inside, suspiciousFlags: inside ? [] : ["OUTSIDE_REGISTERED_SITE"],
+        evidenceSource: "original-exif", locationSource: "Photo Metadata", locationAccuracyMeters: null, verificationPolicyVersion: 1 } }) : null;
+  const saved = privateEvidence ? { target: null, url: "" } : await savePhoto(data.file, data.monitoredBy);
+  try {
+    await db.runTransaction(async (transaction) => {
+      const complete = operation ? await require("./evidenceWorkflow.service").workflow().prepareLink(transaction, operation) : null;
+      const staffRecipients = await getRoleRecipientsInTransaction(transaction, ["staff"]);
+      const [currentDoc, duplicateDoc, currentRecordDoc] = await Promise.all([
+        transaction.get(lifecycleRef), transaction.get(hashRef), transaction.get(recordRef),
+      ]);
+      if (duplicateDoc.exists) throw new Error("Duplicate monitoring image detected.");
+      if (!currentRecordDoc.exists) throw workflowError("HISTORICAL_RECORD_NOT_FOUND", "Historical planting record not found.", 404);
+      const currentCohort = historicalCohort(currentRecordDoc.data());
+      if (currentCohort.siteId !== siteId || currentCohort.quantity !== quantity) {
+        throw new Error("The historical record changed while the assessment was being submitted. Please try again.");
+      }
+      if (!currentDoc.exists) throw workflowError("HISTORICAL_MONITORING_NOT_REGISTERED", "This historical record has no monitoring lifecycle.");
+      const current = { id, ...currentDoc.data() };
+      if (current.historicalRecordId !== data.historicalRecordId || current.siteId !== siteId || current.archived === true) {
+        throw new Error("Monitoring lifecycle relationship is inconsistent.");
+      }
+      if (today >= current.monitoringEndDate) throw new Error("The monitoring period for this historical planting has been completed.");
+      const history = Array.isArray(current.history) ? current.history : [];
+      if (hasOutstandingObservation(history, observationType)) {
+        throw workflowError("OUTSTANDING_OBSERVATION_EXISTS", "An existing monitoring observation must be resolved before another can be submitted.");
+      }
+      const fullHistory = officialFullHistory(history, current);
+      const dueDate = fullHistory.length === 0 ? current.startMonitoringDate : current.nextMonitoringDate || current.monitoringEndDate;
+      if (dueDate && today < dueDate) throw new Error(`Monitoring is not due yet. You can submit the next field assessment starting on ${dueDate}.`);
+      if (dueDate && data.monitoredDate < dueDate) throw new Error(`Date monitored cannot be earlier than the current monitoring date (${dueDate}).`);
+      if (data.monitoredDate < current.startMonitoringDate || data.monitoredDate >= current.monitoringEndDate) {
+        throw new Error(`Date monitored must be within the monitoring period from ${current.startMonitoringDate} to ${current.monitoringEndDate}.`);
+      }
+      const now = Timestamp.now();
+      const entry = buildObservationEntry({ observationId, privateEvidence, observationType, data: { ...data, captureEvidence: null },
+        now, healthy, damaged, dead, totalMonitored, authoritativeQuantity: quantity, saved, latitude, longitude, distance, inside });
+      entry.historicalRecordId = data.historicalRecordId;
+      const updatedHistory = [...history, entry];
+      if (complete) complete({ collection: "monitoringRecords", recordId: id, observationId });
+      transaction.update(lifecycleRef, {
+        history: updatedHistory,
+        nextMonitoringDate: officialNextMonitoringDate(updatedHistory, current),
+        // The cohort's condition and status change only through an approved assessment (analytics and present()).
+        reviewStatus: PHASE_TWO_STATUSES.PENDING,
+        latestObservationId: entry.id,
+        latestObservationStatus: entry.reviewStatus,
+        ...workflowCounts(updatedHistory),
+        updatedAt: now,
+      });
+      transaction.create(hashRef, { lifecycleId: id, participantId: data.monitoredBy, createdAt: now });
+      staffRecipients.forEach((recipient) => createNotificationInTransaction(transaction, {
+        notificationId: `monitoring_submitted_staff_${id}_${entry.id}_${recipient.id}`,
+        recipientUserId: recipient.id,
+        type: "monitoring_submitted_staff",
+        title: "New Monitoring Observation Submitted",
+        message: `${entry.id} for historical record ${data.historicalRecordId} requires Staff review.`,
+        relatedRecordType: "monitoring",
+        relatedRecordId: id,
+        relatedSubrecordId: entry.id,
+        createdAt: now,
+        details: { observationId: entry.id, reporterId: entry.originalReporterId, observationType, isFullCohortAssessment: entry.isFullCohortAssessment, historicalRecordId: data.historicalRecordId },
+      }));
+    });
+  } catch (error) {
+    if (saved.target) await fs.unlink(saved.target).catch(() => {});
+    throw error;
+  }
+  const result = await lifecycleRef.get();
+  return present({ id: result.id, ...result.data() });
+}
+
+// One new official/early aggregate observation (pending Staff review), with its first revision and audit entry.
+// Shared by planting-report lifecycles and Historical Planting Record lifecycles so both store the same structure.
+function buildObservationEntry({ observationId, privateEvidence, observationType, data, now, healthy, damaged, dead,
+  totalMonitored, authoritativeQuantity, saved, latitude, longitude, distance, inside }) {
+  const entry = {
+    id: observationId,
+    ...(privateEvidence ? { privateEvidence, hasEvidence: true } : {}),
+    workflowVersion: 2,
+    observationType,
+    observationPolicyVersion: 1,
+    originalReporterId: data.monitoredBy,
+    monitoredAt: now,
+    monitoredDate: data.monitoredDate,
+    monitoredBy: data.monitoredBy,
+    healthyCount: healthy,
+    damagedCount: damaged,
+    deadCount: dead,
+    totalMonitored,
+    cohortQuantityAtObservation: authoritativeQuantity,
+    isFullCohortAssessment: totalMonitored === authoritativeQuantity,
+    survivingCount: healthy + damaged,
+    survivalRate: calculateSurvivalRate(healthy, damaged, totalMonitored),
+    mortalityRate: Number(((dead / totalMonitored) * 100).toFixed(2)),
+    condition: deriveCondition(healthy, damaged, dead, totalMonitored),
+    maturityStatus: data.maturityStatus,
+    remarks: data.remarks || "",
+    photoName: data.file.originalname,
+    photoType: data.file.mimetype,
+    photoSize: data.file.size,
+    evidenceSource: data.captureEvidence ? "browser-camera" : "original-exif",
+    locationSource: data.captureEvidence ? "Browser Capture Session" : "Photo Metadata",
+    locationAccuracyMeters: data.captureEvidence?.accuracyMeters ?? null,
+    captureSessionAuditId: data.captureEvidence?.id || null,
+    verificationPolicyVersion: 1,
+    photoUrl: saved.url,
+    imageHash: data.imageHash,
+    imageDetails: data.imageDetails,
+    latitude,
+    longitude,
+    photoTakenAt: data.metadata.capturedAt && !Number.isNaN(new Date(data.metadata.capturedAt).getTime())
+      ? Timestamp.fromDate(new Date(data.metadata.capturedAt))
+      : null,
+    captureTimestamp: data.metadata.captureTimestamp
+      ? Timestamp.fromDate(new Date(data.metadata.captureTimestamp)) : null,
+    captureTimestampRaw: data.metadata.captureTimestampRaw || "",
+    captureDateManila: data.metadata.captureDateManila || "",
+    captureTimezoneSource: data.metadata.captureTimezoneSource || "",
+    captureTimestampValid: data.metadata.captureTimestampValid === true,
+    uploadedAt: now,
+    siteGpsDistanceMeters: distance,
+    siteGpsValid: inside,
+    automatedVerificationStatus: inside ? "Passed Automated Check" : "Flagged",
+    suspiciousFlags: inside ? [] : ["OUTSIDE_REGISTERED_SITE"],
+    reviewStatus: PHASE_TWO_STATUSES.PENDING,
+    reviewVersion: 0,
+    revisionNumber: 1,
+    staffReviewedBy: null,
+    staffReviewedAt: null,
+    staffReviewRemarks: "",
+    returnedBy: null,
+    returnedAt: null,
+    returnReason: "",
+    adminDecision: null,
+    adminDecidedBy: null,
+    adminDecidedAt: null,
+    adminRemarks: "",
+    adminRejectionReason: "",
+    createdAt: now,
+  };
+  entry.revisionHistory = [{
+    revisionNumber: 1,
+    action: "Submitted",
+    submittedBy: data.monitoredBy,
+    submittedAt: now,
+    monitoredDate: entry.monitoredDate,
+    healthyCount: healthy,
+    damagedCount: damaged,
+    deadCount: dead,
+    totalMonitored,
+    maturityStatus: entry.maturityStatus,
+    remarks: entry.remarks,
+    evidenceRevision: 1,
+    evidenceRef: {
+      ...(privateEvidence ? { privateEvidence } : {}),
+      photoUrl: saved.url,
+      imageHash: data.imageHash,
+      photoName: entry.photoName,
+      photoType: entry.photoType,
+      photoSize: entry.photoSize,
+      evidenceSource: entry.evidenceSource,
+      locationSource: entry.locationSource,
+      locationAccuracyMeters: entry.locationAccuracyMeters,
+      captureSessionAuditId: entry.captureSessionAuditId,
+      verificationPolicyVersion: 1,
+      latitude,
+      longitude,
+      capturedAt: entry.photoTakenAt,
+      captureTimestamp: entry.captureTimestamp,
+      captureTimestampRaw: entry.captureTimestampRaw,
+      captureDateManila: entry.captureDateManila,
+      captureTimezoneSource: entry.captureTimezoneSource,
+      captureTimestampValid: entry.captureTimestampValid,
+      uploadedAt: now,
+      siteGpsDistanceMeters: distance,
+      siteGpsValid: inside,
+      automatedVerificationStatus: entry.automatedVerificationStatus,
+      suspiciousFlags: entry.suspiciousFlags,
+    },
+  }];
+  entry.currentEvidenceRevision = 1;
+  entry.auditHistory = [{
+    action: "Submitted",
+    actorId: data.monitoredBy,
+    actorRole: data.actorRole,
+    fromStatus: null,
+    toStatus: PHASE_TWO_STATUSES.PENDING,
+    revisionNumber: 1,
+    actedAt: now,
+  }];
+  return entry;
 }
 
 function consolidateLegacy(raw) {
@@ -939,14 +1092,27 @@ async function resubmitMonitoringObservationImpl(data) {
       if (observation.reviewStatus !== PHASE_TWO_STATUSES.RETURNED) {
         throw workflowError("INVALID_STATUS_TRANSITION", "Only observations returned for rechecking can be resubmitted.");
       }
+      const quantity = Number(observation.cohortQuantityAtObservation);
+      let siteDoc;
+      if (current.sourceRecordType === "HISTORICAL") {
+        // Historical lifecycles re-check their historical record instead of a planting report.
+        let recordDoc;
+        [recordDoc, siteDoc] = await Promise.all([transaction.get(historicalRecords.doc(current.historicalRecordId)), transaction.get(sites.doc(current.siteId))]);
+        if (!recordDoc.exists || !siteDoc.exists) throw workflowError("MONITORING_RELATIONSHIP_MISSING", "The historical record or site is unavailable.", 422);
+        const cohort = historicalCohort(recordDoc.data());
+        if (cohort.siteId !== current.siteId || cohort.quantity !== quantity || current.archived === true) {
+          throw workflowError("MONITORING_RELATIONSHIP_CHANGED", "The historical record changed. A new assessment is required.");
+        }
+      } else {
       const reportRef = reports.doc(observation.plantingReportId || current.plantingReportId);
       const siteRef = sites.doc(observation.siteId || current.siteId);
-      const [reportDoc, siteDoc] = await Promise.all([transaction.get(reportRef), transaction.get(siteRef)]);
+      let reportDoc;
+      [reportDoc, siteDoc] = await Promise.all([transaction.get(reportRef), transaction.get(siteRef)]);
       if (!reportDoc.exists || !siteDoc.exists) throw workflowError("MONITORING_RELATIONSHIP_MISSING", "The planting report or site is unavailable.", 422);
       const report = reportDoc.data();
-      const quantity = Number(observation.cohortQuantityAtObservation);
       if (report.participantId !== current.participantId || report.siteId !== current.siteId || Number(report.quantityPlanted) !== quantity) {
         throw workflowError("MONITORING_RELATIONSHIP_CHANGED", "The planting report relationships changed. A new observation is required.");
+      }
       }
       const total = Number(data.totalMonitored), healthy = Number(data.healthyCount), damaged = Number(data.damagedCount), dead = Number(data.deadCount);
       if (!Number.isInteger(total) || total <= 0 || total > quantity ||
@@ -1089,6 +1255,7 @@ async function archiveMonitoringRecord(id, archivedBy, actorRole = null) {
 }
 
 module.exports = {
+  createHistoricalMonitoringObservation,
   createMonitoringRecord, getAllMonitoringRecords, getMonitoringRecordById,
   getRawMonitoringRecordById,
   getMonitoringRecordsByParticipantId, updateMonitoringRecord,
