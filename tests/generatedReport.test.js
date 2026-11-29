@@ -257,3 +257,26 @@ test("every report type exposed by the Reports page generates from one or more r
     assert.ok(generated.rowCount >= 1, `${filters.type} should contain real rows`);
   }
 });
+
+test("Planting Activity Report lists Recorded historical records by Original Planting Date beside regular reports", async () => {
+  rows("plantingReports").set("planting-hist-1", { submittedAt: "2019-06-20", reportNumber: "RPT-2019-001", quantityPlanted: 7, verificationStatus: "Approved" });
+  rows("historicalPlantingRecords").set("HPR-2026-001", {
+    historicalRecordId: "HPR-2026-001", recordType: "HISTORICAL", recordStatus: "Recorded", plantingEventName: "Coastal Mangrove Planting",
+    originalPlantingDate: "2019-06-05", recordedAt: "2026-11-20T02:00:00.000Z", organizer: "Barangay Council",
+    plantingSite: { id: "site-2", siteName: "Zone 1 Riverbank" }, barangay: "Zone 1 (Poblacion)",
+    treesPlanted: [{ treeName: "Narra", quantity: 30 }, { treeName: "Bakawan", quantity: 20 }], totalTreesPlanted: 50,
+    existingReferences: [{ type: "request", id: "req-9", number: "REQ-2019-009" }],
+  });
+  rows("historicalPlantingRecords").set("HPR-2026-002", { historicalRecordId: "HPR-2026-002", recordType: "HISTORICAL", recordStatus: "Archived",
+    originalPlantingDate: "2019-06-10", treesPlanted: [{ treeName: "Narra", quantity: 99 }], totalTreesPlanted: 99 });
+  const june = await service.buildRows(service.cleanFilters({ type: "planting-activity", dateFrom: "2019-06-01", dateTo: "2019-06-30" }));
+  assert.deepEqual(june.map((row) => [row.recordType, row.reportId, row.quantityPlanted]),
+    [["Regular", "RPT-2019-001", 7], ["Historical", "HPR-2026-001", 50]], "archived records are left out");
+  const record = june.find((row) => row.recordType === "Historical");
+  assert.equal(record.date, "2019-06-05");
+  assert.equal(record.treesPlanted, "Narra: 30; Bakawan: 20");
+  assert.equal(record.requestId, "REQ-2019-009");
+  // Filtered by the original planting date, never by when it was encoded.
+  const november = await service.buildRows(service.cleanFilters({ type: "planting-activity", dateFrom: "2026-11-01", dateTo: "2026-11-30" }));
+  assert.equal(november.some((row) => row.recordType === "Historical"), false);
+});

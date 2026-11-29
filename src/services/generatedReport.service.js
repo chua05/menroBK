@@ -94,6 +94,28 @@ function validatedMonitoringRows(records) {
   });
 }
 
+// Recorded Historical Planting Records in the Planting Activity Report, dated by their Original Planting Date.
+async function historicalPlantingRows(filters) {
+  const records = await snapshotRows("historicalPlantingRecords");
+  return records.filter((record) => record.recordType === "HISTORICAL" && record.recordStatus === "Recorded" &&
+    within(isoDate(record.originalPlantingDate), filters))
+    .sort((a, b) => String(a.originalPlantingDate).localeCompare(String(b.originalPlantingDate)) || String(a.id).localeCompare(String(b.id)))
+    .map((record) => ({
+      recordType: "Historical",
+      reportId: record.historicalRecordId || record.id,
+      requestId: (record.existingReferences || []).map((reference) => reference.number || reference.id).join(", "),
+      eventId: "",
+      eventName: record.plantingEventName || "",
+      requester: record.organizer || "",
+      site: record.plantingSite?.siteName || "",
+      barangay: record.barangay || "",
+      date: isoDate(record.originalPlantingDate),
+      quantityPlanted: Number(record.totalTreesPlanted || 0),
+      treesPlanted: (record.treesPlanted || []).map((row) => `${row.treeName}: ${Number(row.quantity || 0)}`).join("; "),
+      status: record.recordStatus,
+    }));
+}
+
 async function buildRows(filters) {
   const { type } = filters;
   if (type === "participant" || type === "event-participation") {
@@ -139,6 +161,7 @@ async function buildRows(filters) {
   }[type];
   if (collection) {
     const sourceRecords = await snapshotRows(collection);
+    const historicalRows = type === "planting-activity" ? await historicalPlantingRows(filters) : [];
     const records = type === "tree-monitoring"
       ? validatedMonitoringRows(sourceRecords)
       : sourceRecords;
@@ -154,6 +177,7 @@ async function buildRows(filters) {
         status: record.status || "",
       };
       if (type === "planting-activity") return {
+        recordType: "Regular",
         reportId: record.reportNumber || record.id,
         requestId: record.requestNumber || record.requestId || "", eventId: record.eventId || "",
         requester: record.participantName || "", date: isoDate(record.submittedAt || record.createdAt),
@@ -182,7 +206,7 @@ async function buildRows(filters) {
         adminDecision: record.adminDecision || "",
         approvalBasis: record.approvalBasis || "",
       };
-    });
+    }).concat(historicalRows);
   }
 
   const [requests, distributions, reports, monitoringRecords, participants] = await Promise.all([

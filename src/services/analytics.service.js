@@ -12,8 +12,10 @@ const SAMPLE_CONDITIONS = ["Healthy", "Damaged", "Dead", "Needs Rechecking"];
 
 const COLLECTIONS = [
   "seedlingInventory", "distributions", "events", "plantingReports", "plantingContributions",
-  "monitoringRecords", "sites", "sampleMonitoringVisits", "verifiedPlantingCohorts",
+  "monitoringRecords", "sites", "sampleMonitoringVisits", "verifiedPlantingCohorts", "historicalPlantingRecords",
 ];
+// Planting activity sources, kept on every activity for traceability.
+const RECORD_TYPE = Object.freeze({ REGULAR: "REGULAR", HISTORICAL: "HISTORICAL" });
 const CONDITION_NAMES = ["Healthy", "Damaged", "Dead"];
 const LOW_SURVIVAL_THRESHOLD = 70;
 const text = (value) => String(value || "").trim();
@@ -156,6 +158,40 @@ async function loadCollections() {
     snapshots[index].docs.map((doc) => ({ id: doc.id, ...doc.data() }))]));
 }
 
+// Historical Planting Records (plantings before the system, encoded by MENRO Admin) are verified planting activity: each tree
+// row of a Recorded record becomes one activity dated by its Original Planting Date, never by when it was encoded. Archived
+// records are left out. A record linked to a seedling request whose regular planting report is already counted describes the
+// same planting, so it is left out too and listed in meta, rather than counted twice.
+function historicalPlantingActivities(records, { siteById, regularActivities }) {
+  const requestOfDistribution = new Map((records.distributions || []).map((distribution) => [distribution.id, text(distribution.requestId) || distribution.id]));
+  const reportedRequests = new Set(regularActivities.filter((activity) => activity.accounted === true).map((activity) => activity.requestId).filter(Boolean));
+  const activities = [], excluded = [];
+  for (const record of records.historicalPlantingRecords || []) {
+    if (record.recordType !== RECORD_TYPE.HISTORICAL || record.recordStatus !== "Recorded") continue;
+    const linkedRequests = (Array.isArray(record.existingReferences) ? record.existingReferences : [])
+      .map((reference) => reference?.type === "distribution" ? requestOfDistribution.get(reference.id) || text(reference.id) : text(reference?.id))
+      .filter(Boolean);
+    const reported = linkedRequests.find((requestId) => reportedRequests.has(requestId));
+    if (reported) {
+      excluded.push({ historicalRecordId: record.historicalRecordId || record.id, requestId: reported, reason: "Linked request already counted from its planting report" });
+      continue;
+    }
+    const siteId = text(record.plantingSite?.id);
+    const site = siteById.get(siteId) || {};
+    for (const row of Array.isArray(record.treesPlanted) ? record.treesPlanted : []) {
+      activities.push({
+        recordType: RECORD_TYPE.HISTORICAL, historicalRecordId: record.historicalRecordId || record.id,
+        reportId: `historical:${record.id}`, requestId: "",
+        quantity: number(row.quantity), date: record.originalPlantingDate,
+        siteId, siteName: record.plantingSite?.siteName || site.siteName || site.name || "",
+        barangay: record.barangay || site.barangay || "", species: text(row.treeName),
+        verificationStatus: "Recorded", accounted: true,
+      });
+    }
+  }
+  return { activities, excluded };
+}
+
 async function getDashboard(rawFilters = {}) {
   const filters = cleanFilters(rawFilters);
   const records = await loadCollections();
@@ -178,6 +214,10 @@ async function getDashboard(rawFilters = {}) {
     };
   };
 
+  // The seedling request a regular report plants; a historical record linked to the same request is the same planting.
+  const requestIdOf = (report, contribution = {}) => text(contribution.requestId || report.requestId || report.distributionId ||
+    eventById.get(report.eventId)?.sourceRequestId);
+
   const plantingActivities = [];
   for (const report of records.plantingReports.filter((item) => item.archived !== true)) {
     const context = reportContext(report);
@@ -185,6 +225,7 @@ async function getDashboard(rawFilters = {}) {
     if (contributions.length) {
       for (const contribution of contributions.filter((entry) => entry.staffReviewStatus !== "Rejected" && entry.verificationStatus !== "Invalid" &&
         !entry.reservationReleasedAt && entry.reservationStatus !== "Released")) plantingActivities.push({
+        recordType: RECORD_TYPE.REGULAR, requestId: requestIdOf(report, contribution),
         reportId: report.id, quantity: number(contribution.quantity),
         // The planting day, not the day the report was typed.
         date: contribution.plantingDate || report.plantingDate || report.eventDate || eventById.get(report.eventId)?.date || contribution.recordedAt,
@@ -200,13 +241,15 @@ async function getDashboard(rawFilters = {}) {
             (report.verificationStatus === "Approved" || report.reportingProgress === "Completed")),
       });
     } else if (report.reportType !== "parent") {
-      plantingActivities.push({ reportId: report.id, quantity: number(report.quantityPlanted),
+      plantingActivities.push({ recordType: RECORD_TYPE.REGULAR, requestId: requestIdOf(report), reportId: report.id, quantity: number(report.quantityPlanted),
         date: report.plantingDate || report.eventDate || report.submittedAt || report.createdAt,
         ...context, verificationStatus: report.verificationStatus, reportingProgress: report.reportingProgress,
         accounted: report.verificationStatus === "Approved" ||
           (report.staffApprovalRequired !== true && report.reportingProgress === "Completed") });
     }
   }
+  const historical = historicalPlantingActivities(records, { siteById, regularActivities: plantingActivities });
+  plantingActivities.push(...historical.activities);
   const filteredRecordedPlanting = plantingActivities.filter((item) => matches(item, filters));
   const filteredPlanting = filteredRecordedPlanting.filter((item) => item.accounted === true);
 
@@ -391,6 +434,12 @@ async function getDashboard(rawFilters = {}) {
   const totalReleased = sum(filteredDistributions, (item) => item.quantity);
   const totalPlanted = sum(filteredPlanting, (item) => item.quantity);
   const totalRecordedPlanted = sum(filteredRecordedPlanting, (item) => item.quantity);
+  // Released-vs-planted reconciliation compares system releases with system plantings only: historical seedlings were never
+  // released through the system, so counting them would hide unreported releases.
+  const isRegular = (item) => item.recordType !== RECORD_TYPE.HISTORICAL;
+  const releasePlanted = sum(filteredPlanting.filter(isRegular), (item) => item.quantity);
+  const releaseRecordedPlanted = sum(filteredRecordedPlanting.filter(isRegular), (item) => item.quantity);
+  const historicalFiltered = filteredPlanting.filter((item) => item.recordType === RECORD_TYPE.HISTORICAL);
   // Corrections returned to the submitter are not final rejections (stored field only, so history is unchanged).
   const rejectedReports = reviewableContributions.filter((contribution) =>
     contribution.staffReviewStatus === "Rejected" && contribution.workflowStatus !== "Returned for Correction").length +
@@ -522,16 +571,16 @@ async function getDashboard(rawFilters = {}) {
     },
     accountability: {
       released: totalReleased,
-      verifiedPlanted: totalPlanted,
-      difference: Math.max(0, totalReleased - totalPlanted),
+      verifiedPlanted: releasePlanted,
+      difference: Math.max(0, totalReleased - releasePlanted),
     },
     decisionSupport: {
       pendingPlantingReports, ...lifecycleCounts,
       eligibleWithoutSubmission: filteredLifecycles.filter((lifecycle) => lifecycleStatus(lifecycle, today) === "Available for Monitoring" && lifecycle.history.length === 0).length,
       damagedTrees: conditions.Damaged || 0, deadTrees: conditions.Dead || 0,
-      releasedQuantity: totalReleased, recordedPlantedQuantity: totalRecordedPlanted,
-      verifiedPlantedQuantity: totalPlanted,
-      distributionPlantingDifference: Math.max(0, totalReleased - totalPlanted),
+      releasedQuantity: totalReleased, recordedPlantedQuantity: releaseRecordedPlanted,
+      verifiedPlantedQuantity: releasePlanted,
+      distributionPlantingDifference: Math.max(0, totalReleased - releasePlanted),
       lowSurvivalThreshold: LOW_SURVIVAL_THRESHOLD,
       lowSurvivalBarangays,
     },
@@ -544,6 +593,12 @@ async function getDashboard(rawFilters = {}) {
     meta: {
       generatedAt: new Date().toISOString(), filters,
       plantingActivityCount: filteredPlanting.length,
+      // Traceability: how much of Verified Trees Planted (and its charts) comes from Historical Planting Records.
+      historicalPlanting: {
+        recordCount: new Set(historicalFiltered.map((item) => item.historicalRecordId)).size,
+        treesPlanted: sum(historicalFiltered, (item) => item.quantity),
+        excludedAsAlreadyReported: historical.excluded,
+      },
       monitoringEntryCount: fullMonitoringEntries.length,
       partialMonitoringEntryCount: filteredMonitoringEntries.length - fullMonitoringEntries.length,
       latestMonitoringCount: latestMonitoring.length,

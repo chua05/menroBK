@@ -30,7 +30,7 @@ const data = {
   sites: [{ id: "site-1", siteName: "Bical Site", barangay: "Bical", status: "Active" }],
 };
 
-const db = { collection: (name) => ({ get: async () => ({ docs: data[name].map((row) => ({ id: row.id, data: () => row })) }) }) };
+const db = { collection: (name) => ({ get: async () => ({ docs: (data[name] || []).map((row) => ({ id: row.id, data: () => row })) }) }) };
 const firebasePath = require.resolve("../src/config/firebase");
 require.cache[firebasePath] = { id: firebasePath, filename: firebasePath, loaded: true, exports: { db } };
 const { getDashboard, lifecycleStatus } = require("../src/services/analytics.service");
