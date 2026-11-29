@@ -152,9 +152,9 @@ function lifecycleStatus(record, today) {
   return "Available for Monitoring";
 }
 
-async function loadCollections() {
-  const snapshots = await Promise.all(COLLECTIONS.map((name) => db.collection(name).get()));
-  return Object.fromEntries(COLLECTIONS.map((name, index) => [name,
+async function loadCollections(names = COLLECTIONS) {
+  const snapshots = await Promise.all(names.map((name) => db.collection(name).get()));
+  return Object.fromEntries(names.map((name, index) => [name,
     snapshots[index].docs.map((doc) => ({ id: doc.id, ...doc.data() }))]));
 }
 
@@ -192,9 +192,9 @@ function historicalPlantingActivities(records, { siteById, regularActivities }) 
   return { activities, excluded };
 }
 
-async function getDashboard(rawFilters = {}) {
-  const filters = cleanFilters(rawFilters);
-  const records = await loadCollections();
+// Every planting row with where and when it was planted and whether it counts as verified (accounted). Shared by the dashboard
+// and by site utilization, so a site's planted quantity is the same everywhere. Includes Recorded Historical Planting Records.
+function buildPlantingActivities(records) {
   const siteById = new Map(records.sites.map((site) => [site.id, site]));
   const eventById = new Map(records.events.map((event) => [event.id, event]));
   const reportById = new Map(records.plantingReports.map((report) => [report.id, report]));
@@ -250,6 +250,26 @@ async function getDashboard(rawFilters = {}) {
   }
   const historical = historicalPlantingActivities(records, { siteById, regularActivities: plantingActivities });
   plantingActivities.push(...historical.activities);
+  return { plantingActivities, historical, siteById, eventById, reportById, contributionsByReport, reportContext };
+}
+
+// Verified planted quantity per site id (all dates): the analytics "Verified Trees Planted" rules.
+async function getVerifiedPlantedBySite() {
+  // Distributions link a historical record to its request, so a planting already reported is not counted twice.
+  const records = await loadCollections(["sites", "events", "plantingReports", "plantingContributions", "historicalPlantingRecords", "distributions"]);
+  return verifiedPlantedBySite(buildPlantingActivities(records).plantingActivities);
+}
+
+function verifiedPlantedBySite(plantingActivities) {
+  const totals = new Map();
+  for (const item of plantingActivities) if (item.accounted === true && item.siteId) totals.set(item.siteId, (totals.get(item.siteId) || 0) + item.quantity);
+  return totals;
+}
+
+async function getDashboard(rawFilters = {}) {
+  const filters = cleanFilters(rawFilters);
+  const records = await loadCollections();
+  const { plantingActivities, historical, siteById, eventById, reportById, contributionsByReport, reportContext } = buildPlantingActivities(records);
   const filteredRecordedPlanting = plantingActivities.filter((item) => matches(item, filters));
   const filteredPlanting = filteredRecordedPlanting.filter((item) => item.accounted === true);
 
@@ -460,6 +480,8 @@ async function getDashboard(rawFilters = {}) {
       ? null : (ended - started) / 3_600_000;
   })].filter((value) => value !== null);
 
+  // Utilization uses every verified planting at the site, whatever date range the dashboard is filtered to.
+  const verifiedPlantedAllTime = verifiedPlantedBySite(plantingActivities);
   const siteMap = activeSites.map((site) => {
     const sitePlanting = filteredPlanting.filter((item) => item.siteId === site.id);
     const siteMonitoring = latestMonitoring.filter((entry) => entry.siteId === site.id);
@@ -482,6 +504,7 @@ async function getDashboard(rawFilters = {}) {
     coverageRadiusMeters: number(site.coverageRadiusMeters),
     maximumCapacity: number(site.maximumCapacity),
     planted,
+    verifiedPlanted: verifiedPlantedAllTime.get(site.id) || 0,
     treeCondition,
     survivalRate: monitored > 0 ? Number(((surviving / monitored) * 100).toFixed(2)) : null,
     status: site.status || "active",
@@ -708,4 +731,48 @@ function permanentSampleAnalytics(records, filters, { siteById, reportById }) {
   };
 }
 
-module.exports = { getDashboard, cleanFilters, dateOnly, lifecycleStatus };
+// Tree markers for the full Planting Sites Map (Staff/Admin). Approved markers are exactly the analytics map's permanentSample.trees.
+// A visit awaiting Admin approval never changes an approved condition: it is noted on that tree, or, for a tree with no approved
+// visit yet, drawn as a separate provisional marker. Drafts and returned visits are not shown. Positions are only registered GPS.
+async function getMapTrees() {
+  const records = await loadCollections(["sites", "plantingReports", "sampleMonitoringVisits", "verifiedPlantingCohorts"]);
+  const siteById = new Map(records.sites.map((site) => [site.id, site]));
+  const reportById = new Map(records.plantingReports.map((report) => [report.id, report]));
+  const approved = permanentSampleAnalytics(records, cleanFilters({}), { siteById, reportById });
+  const release = require("../config/permanentSampleRelease");
+  const policy = release.resolve();
+  const trees = approved.trees.map((tree) => ({ ...tree, reviewStatus: "Approved", pendingReview: null }));
+  const byId = new Map(trees.map((tree) => [tree.treeId, tree]));
+  const cohortById = new Map(records.verifiedPlantingCohorts.map((cohort) => [cohort.id, cohort]));
+  const pendingTrees = [];
+  let locationUnavailable = approved.locationUnavailable;
+  const validCoordinate = (value, limit) => value !== null && value !== "" && Number.isFinite(Number(value)) && Math.abs(Number(value)) <= limit;
+  // One open visit per cohort; the newest pending one if older data ever holds more.
+  const pendingVisits = records.sampleMonitoringVisits.filter((visit) => visit.status === "PENDING_ADMIN_APPROVAL")
+    .sort((a, b) => String(b.visitDate).localeCompare(String(a.visitDate)));
+  const seenCohorts = new Set();
+  for (const visit of pendingVisits) {
+    const cohort = cohortById.get(visit.cohortId);
+    if (!cohort || seenCohorts.has(cohort.id) || !release.allowsCohort(cohort.id, policy)) continue;
+    if (cohort.baseline?.approvalStatus !== "APPROVED" || cohort.samplingPlan?.status !== "APPROVED" || visit.siteId !== cohort.source?.siteId ||
+      visit.baselineVersion !== cohort.baselineVersion || visit.samplingPlanVersion !== cohort.samplingPlan.version) continue;
+    seenCohorts.add(cohort.id);
+    const site = siteById.get(cohort.source.siteId) || {}, report = reportById.get(cohort.source.plantingReportId) || {};
+    const units = new Map((cohort.baseline.sampleUnits || []).map((unit) => [unit.permanentId, unit]));
+    const date = dateOnly(visit.dateMonitored || visit.visitDate) || null, visitNumber = Number(visit.visitNumber) || null;
+    for (const assessed of visit.sampleAssessments || []) {
+      if (!units.has(assessed.sampleId) || !SAMPLE_CONDITIONS.includes(assessed.condition)) continue;
+      const known = byId.get(assessed.sampleId);
+      if (known) { known.pendingReview = { visitNumber, condition: assessed.condition, dateMonitored: date }; continue; }
+      const unit = units.get(assessed.sampleId);
+      if (!validCoordinate(unit.latitude, 90) || !validCoordinate(unit.longitude, 180) || (Number(unit.latitude) === 0 && Number(unit.longitude) === 0)) { locationUnavailable += 1; continue; }
+      pendingTrees.push({ treeId: assessed.sampleId, species: text(unit.species) || null, latitude: Number(unit.latitude), longitude: Number(unit.longitude),
+        siteId: cohort.source.siteId, siteName: site.siteName || site.name || "", barangay: site.barangay || report.barangay || "", reportNumber: report.reportNumber || "",
+        condition: assessed.condition, visitNumber, dateMonitored: date, reviewStatus: "Pending Review", pendingReview: null,
+        heightCentimeters: Number.isFinite(assessed.heightCentimeters) ? assessed.heightCentimeters : null, stemDiameterMillimeters: cmToMm(assessed.diameterCentimeters) });
+    }
+  }
+  return { trees, pendingTrees, locationUnavailable, summary: { approvedTrees: trees.length, pendingTrees: pendingTrees.length } };
+}
+
+module.exports = { getDashboard, getMapTrees, getVerifiedPlantedBySite, verifiedPlantedBySite, buildPlantingActivities, cleanFilters, dateOnly, lifecycleStatus };
