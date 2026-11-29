@@ -96,7 +96,7 @@ async function updateUserProfile(uid, data = {}) {
       userType: data.userType ?? current.userType,
       userTypeDetail: data.userTypeDetail ?? current.userTypeDetail,
       barangay: data.barangay ?? current.barangay,
-    }));
+    }, { verifyBarangay: data.barangay !== undefined }));
   }
   updates.profileComplete = isParticipantProfileComplete({ ...current, ...updates });
   updates.updatedAt = new Date();
@@ -118,7 +118,7 @@ function resolveRegistrationLocation({ province, municipality } = {}) {
 }
 
 async function registerUser({ fullName, username, email, contactNumber, password, userType, userTypeDetail, barangay, province, municipality }) {
-  const participantProfile = validateParticipantProfile({ userType, userTypeDetail, barangay });
+  const participantProfile = validateParticipantProfile({ userType, userTypeDetail, barangay }, { verifyBarangay: true });
   const registrationLocation = resolveRegistrationLocation({ province, municipality });
   const firebaseUser = await auth.createUser({ email, password, displayName: fullName });
   const now = new Date();

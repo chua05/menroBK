@@ -8,7 +8,7 @@ const USER_TYPES = [
 
 const clean = (value) => typeof value === "string" ? value.trim() : "";
 
-function validateParticipantProfile(input = {}) {
+function validateParticipantProfile(input = {}, { verifyBarangay = false } = {}) {
   const userType = clean(input.userType);
   const userTypeDetail = clean(input.userTypeDetail);
   const barangay = clean(input.barangay);
@@ -16,7 +16,7 @@ function validateParticipantProfile(input = {}) {
   if (["Barangay Official", "Volunteer"].includes(userType) && !barangay) {
     throw new Error("Please select your barangay.");
   }
-  if (["Barangay Official", "Volunteer"].includes(userType) && !BARANGAY_SET.has(barangay)) {
+  if (verifyBarangay && ["Barangay Official", "Volunteer"].includes(userType) && !BARANGAY_SET.has(barangay)) {
     throw new Error(`Please select a valid barangay in ${MUNICIPALITY}.`);
   }
   const errors = {
