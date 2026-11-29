@@ -8,6 +8,7 @@ const { resolveEvidenceStorageConfig } = require("../config/evidenceStorage");
 const { reserveRecordNumber, commitRecordNumber } = require("../utils/recordNumber.util");
 const { contract } = require("../utils/requestClassification.util");
 const { SAPLING_SPECIES, findSaplingSpecies } = require("../data/saplingSpecies");
+const monitoringLifecycle = require("./historicalMonitoringLifecycle.service");
 
 const COLLECTION = "historicalPlantingRecords";
 const OPERATIONS_COLLECTION = "historicalPlantingRecordOperations";
@@ -291,8 +292,13 @@ async function createHistoricalRecord(user, input, { now = new Date() } = {}) {
     const keyRef = await readDuplicateKey(transaction, values.duplicateKey, null);
     const reservation = await reserveRecordNumber(transaction, { prefix: RECORD_PREFIX, counterKey: COUNTER_KEY, date: now, db });
     const timestamp = Timestamp.fromDate(now);
+    // An eligible record is linked to a new Monitoring Lifecycle in the same save (read phase here).
+    const lifecyclePlan = await monitoringLifecycle.prepareHistoricalLifecycleInTransaction(transaction, {
+      recordId: reservation.number, record: { recordType: RECORD_TYPE, recordStatus: RECORD_STATUS.RECORDED, ...values }, now: timestamp, db });
     recordId = commitRecordNumber(transaction, reservation, timestamp);
+    const linked = monitoringLifecycle.commitHistoricalLifecycle(transaction, lifecyclePlan);
     transaction.create(db.collection(COLLECTION).doc(recordId), {
+      ...(linked || { monitoringLifecycleId: "", monitoringNumber: "" }),
       historicalRecordId: recordId,
       recordType: RECORD_TYPE,
       recordStatus: RECORD_STATUS.RECORDED,
@@ -345,12 +351,16 @@ async function updateHistoricalRecord(user, id, input, { now = new Date() } = {}
     const keyChanged = current.duplicateKey !== values.duplicateKey;
     const newKeyRef = keyChanged ? await readDuplicateKey(transaction, values.duplicateKey, id) : null;
     const timestamp = Timestamp.fromDate(now);
+    const applyLifecycle = await monitoringLifecycle.prepareHistoricalLifecycleChange(transaction, {
+      recordId: id, before: current, after: { ...current, ...values }, now: timestamp, db });
+    const linked = applyLifecycle();
     if (keyChanged) {
       if (current.duplicateKey) transaction.set(db.collection(KEYS_COLLECTION).doc(current.duplicateKey), { recordId: id, active: false, updatedAt: timestamp });
       transaction.set(newKeyRef, { recordId: id, active: true, updatedAt: timestamp });
     }
     transaction.update(recordRef, {
       ...values,
+      ...(linked || {}),
       possibleDuplicateConfirmed: current.possibleDuplicateConfirmed === true || meta.confirmPossibleDuplicate === true,
       version: expectedVersion + 1,
       updatedAt: timestamp,
@@ -380,8 +390,13 @@ async function setHistoricalRecordArchived(user, id, input, archived, { now = ne
     // Restoring re-claims the duplicate key, so a record restored over a newer identical one is refused.
     const keyRef = current.duplicateKey ? (archived ? db.collection(KEYS_COLLECTION).doc(current.duplicateKey) : await readDuplicateKey(transaction, current.duplicateKey, id)) : null;
     const timestamp = Timestamp.fromDate(now);
+    // The linked lifecycle is archived and restored with the record.
+    const applyLifecycle = await monitoringLifecycle.prepareHistoricalLifecycleChange(transaction, {
+      recordId: id, before: current, after: { ...current, recordStatus: target }, now: timestamp, db });
+    const linked = applyLifecycle();
     if (keyRef) transaction.set(keyRef, { recordId: id, active: !archived, updatedAt: timestamp });
     transaction.update(recordRef, {
+      ...(linked || {}),
       recordStatus: target,
       ...(archived ? { archivedAt: timestamp, archivedBy: actorOf(user), archiveReason: reason } : { archivedAt: null, archivedBy: null, archiveReason: "" }),
       version: expectedVersion + 1,
