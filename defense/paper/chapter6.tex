@@ -37,7 +37,7 @@ IT Experts & 5 & All four characteristics \\ \hline
 \end{tabular}
 \end{table}
 
-End users evaluated the system on the two characteristics they can judge from their own use of it, Functional Suitability and Usability. The IT experts evaluated all four characteristics, including Performance Efficiency and Security, which require technical knowledge to assess. Each group used a questionnaire whose items were worded for its own role. The participants answered an online form after registering and signing in to the system with their Google accounts, and the MENRO personnel and IT experts answered printed forms after using the system. All items were rated on the five-point Likert scale in Table~\ref{tab:likert}, and the responses were analyzed using the weighted mean and interpreted using the scales in Tables~\ref{tab:scale-fs} to~\ref{tab:scale-sec}.
+End users evaluated the system on the two characteristics they can judge from their own use of it, Functional Suitability and Usability. The IT experts evaluated all four characteristics, including Performance Efficiency and Security, which require technical knowledge to assess. Each group used a questionnaire whose items were worded for its own role. The participants answered an online form after registering and signing in to the system with their Google accounts, and the MENRO personnel and IT experts answered printed forms after using the system. All items were rated on the five-point Likert scale in Table~\ref{tab:likert}. The responses were analyzed using the weighted mean (WM), interpreted using the scales in Tables~\ref{tab:scale-fs} to~\ref{tab:scale-sec}, and the standard deviation (SD), which shows how closely the respondents agreed: an SD below 1.00 means that most ratings were within one point of the mean. The SD of an item is computed from the individual ratings, and the SD of a characteristic is computed from each respondent's mean rating for that characteristic.
 
 Table~\ref{tab:profile} summarizes the profile of the 20 participant respondents.
 
@@ -75,33 +75,51 @@ Functional suitability is the degree to which the system provides functions that
 \centering
 \caption{Functional Suitability as Evaluated by the Participants (n = 20)}
 \label{tab:fs-part}
-\begin{tabular}{|c|p{0.6\textwidth}|c|p{0.15\textwidth}|}
+\begin{tabular}{|c|>{\raggedright\arraybackslash}p{0.48\textwidth}|c|c|>{\raggedright\arraybackslash}p{0.19\textwidth}|}
 \hline
-\textbf{Item} & \textbf{Indicator} & \textbf{WM} & \textbf{VI} \\ \hline
-1 & The system provides all the functions I need as a Participant: creating an account, requesting seedlings, tracking my request, and submitting a planting report. & 4.75 & Highly Functional \\ \hline
-2 & The seedling request form correctly saves the seedlings, quantities, purpose, planting site, and request letter I submit. & 4.60 & Highly Functional \\ \hline
-3 & My request status (such as Pending, Approved, Returned for Correction, Released) and notifications are accurate and updated on time. & 4.60 & Highly Functional \\ \hline
-4 & The released seedlings and quantities shown in the system match what I actually received from MENRO. & 4.55 & Highly Functional \\ \hline
-5 & The planting report correctly records my geo-tagged photos and location, and confirms that the photos were taken at the planting site. & 4.30 & Highly Functional \\ \hline
-\multicolumn{2}{|r|}{\textbf{Overall Weighted Mean}} & \textbf{4.56} & \textbf{Highly Functional} \\ \hline
+\textbf{Item} & \textbf{Indicator} & \textbf{WM} & \textbf{SD} & \textbf{VI} \\ \hline
+1 & The system provides all the functions I need as a Participant: creating an account, requesting seedlings, tracking my request, and submitting a planting report. & 4.75 & 0.44 & Highly Functional \\ \hline
+2 & The seedling request form correctly saves the seedlings, quantities, purpose, planting site, and request letter I submit. & 4.60 & 0.50 & Highly Functional \\ \hline
+3 & My request status (such as Pending, Approved, Returned for Correction, Released) and notifications are accurate and updated on time. & 4.60 & 0.60 & Highly Functional \\ \hline
+4 & The released seedlings and quantities shown in the system match what I actually received from MENRO. & 4.55 & 0.60 & Highly Functional \\ \hline
+5 & The planting report correctly records my geo-tagged photos and location, and confirms that the photos were taken at the planting site. & 4.30 & 0.80 & Highly Functional \\ \hline
+\multicolumn{2}{|r|}{\textbf{Overall Weighted Mean}} & \textbf{4.56} & \textbf{0.51} & \textbf{Highly Functional} \\ \hline
 \end{tabular}
 \end{table}
 
 As shown in Table~\ref{tab:fs-part}, the participants rated the functional suitability of the system as \textit{Highly Functional}, with an overall weighted mean of 4.56. The highest-rated item was the completeness of the participant functions (4.75), followed by the correct saving of seedling requests and the accuracy of request status and notifications (both 4.60). The lowest-rated item, although still \textit{Highly Functional}, was the recording and site confirmation of geo-tagged planting photographs (4.30). This item had the most ratings of 3 (four respondents), and two participants mentioned geo-tag accuracy in their comments. The result is consistent with the limits of smartphone GPS discussed in Chapter 2, where accuracy varies between devices and under tree cover~\cite{huang2022,gnss2022}.
 
+Not every participant used every function. Items 2 to 5 of Table~\ref{tab:fs-part} refer to specific functions, so their ratings were also computed using only the participants who reported using the function concerned, as shown in Table~\ref{tab:fs-users}.
+
+\begin{table}[H]
+\centering
+\caption{Feature-Specific Functional Suitability Items Rated Only by Participants Who Used the Feature}
+\label{tab:fs-users}
+\begin{tabular}{|c|>{\raggedright\arraybackslash}p{0.4\textwidth}|c|c|c|>{\raggedright\arraybackslash}p{0.19\textwidth}|}
+\hline
+\textbf{Item} & \textbf{Function Used} & \textbf{n} & \textbf{WM} & \textbf{SD} & \textbf{VI} \\ \hline
+2 & Submitting a seedling request & 14 & 4.50 & 0.52 & Highly Functional \\ \hline
+3 & Tracking request status and notifications & 9 & 4.67 & 0.50 & Highly Functional \\ \hline
+4 & Receiving released seedlings & 10 & 4.50 & 0.53 & Highly Functional \\ \hline
+5 & Submitting a geo-tagged planting report & 7 & 4.00 & 0.82 & Very Functional \\ \hline
+\end{tabular}
+\end{table}
+
+Among actual users, request tracking and notifications rated slightly higher (4.67), while the seedling request form and released quantities stayed in the \textit{Highly Functional} range (4.50). The planting report item dropped from 4.30 to 4.00, \textit{Very Functional}, when rated only by the seven participants who actually submitted a geo-tagged planting report. The participants who used the photo verification most directly were therefore the least satisfied with it, which agrees with the MENRO personnel's rating of the same function (3.80) and makes the location checking of planting photographs the clearest area for improvement.
+
 \begin{table}[H]
 \centering
 \caption{Functional Suitability as Evaluated by MENRO Personnel (n = 5)}
 \label{tab:fs-menro}
-\begin{tabular}{|c|p{0.6\textwidth}|c|p{0.15\textwidth}|}
+\begin{tabular}{|c|>{\raggedright\arraybackslash}p{0.48\textwidth}|c|c|>{\raggedright\arraybackslash}p{0.19\textwidth}|}
 \hline
-\textbf{Item} & \textbf{Indicator} & \textbf{WM} & \textbf{VI} \\ \hline
-1 & The system provides all the functions needed to manage seedling inventory, requests, approval, release, and planting reports. & 4.40 & Highly Functional \\ \hline
-2 & The request, approval, and release steps work in the correct order and update the seedling inventory correctly. & 4.40 & Highly Functional \\ \hline
-3 & The photo checking correctly identifies photos taken within the planting site and flags doubtful or duplicate photos. & 3.80 & Very Functional \\ \hline
-4 & The tree survival monitoring and the survival rate computation give correct and clear results. & 4.60 & Highly Functional \\ \hline
-5 & The analytics, reports, and event scheduling functions help MENRO staff accomplish their tasks. & 4.40 & Highly Functional \\ \hline
-\multicolumn{2}{|r|}{\textbf{Overall Weighted Mean}} & \textbf{4.32} & \textbf{Highly Functional} \\ \hline
+\textbf{Item} & \textbf{Indicator} & \textbf{WM} & \textbf{SD} & \textbf{VI} \\ \hline
+1 & The system provides all the functions needed to manage seedling inventory, requests, approval, release, and planting reports. & 4.40 & 0.55 & Highly Functional \\ \hline
+2 & The request, approval, and release steps work in the correct order and update the seedling inventory correctly. & 4.40 & 0.55 & Highly Functional \\ \hline
+3 & The photo checking correctly identifies photos taken within the planting site and flags doubtful or duplicate photos. & 3.80 & 0.84 & Very Functional \\ \hline
+4 & The tree survival monitoring and the survival rate computation give correct and clear results. & 4.60 & 0.55 & Highly Functional \\ \hline
+5 & The analytics, reports, and event scheduling functions help MENRO staff accomplish their tasks. & 4.40 & 0.55 & Highly Functional \\ \hline
+\multicolumn{2}{|r|}{\textbf{Overall Weighted Mean}} & \textbf{4.32} & \textbf{0.27} & \textbf{Highly Functional} \\ \hline
 \end{tabular}
 \end{table}
 
@@ -111,13 +129,13 @@ Table~\ref{tab:fs-menro} shows that the MENRO Administrator and Staff rated the 
 \centering
 \caption{Functional Suitability as Evaluated by the IT Experts (n = 5)}
 \label{tab:fs-it}
-\begin{tabular}{|c|p{0.6\textwidth}|c|p{0.15\textwidth}|}
+\begin{tabular}{|c|>{\raggedright\arraybackslash}p{0.48\textwidth}|c|c|>{\raggedright\arraybackslash}p{0.19\textwidth}|}
 \hline
-\textbf{Item} & \textbf{Indicator} & \textbf{WM} & \textbf{VI} \\ \hline
-1 & \textit{Functional Completeness:} The system provides all six modules and the functions MENRO needs, from seedling requests and inventory to planting verification, survival monitoring, analytics, reports, and event scheduling. & 4.60 & Highly Functional \\ \hline
-2 & \textit{Functional Correctness:} Seedling request approvals, inventory and distribution quantities, verified planting counts, survival rates, and report figures produced by the system are accurate. & 4.60 & Highly Functional \\ \hline
-3 & \textit{Functional Appropriateness:} Functions such as geo-tagged photo verification and the tree monitoring workflow help MENRO personnel complete their tasks with only the necessary steps. & 4.60 & Highly Functional \\ \hline
-\multicolumn{2}{|r|}{\textbf{Overall Weighted Mean}} & \textbf{4.60} & \textbf{Highly Functional} \\ \hline
+\textbf{Item} & \textbf{Indicator} & \textbf{WM} & \textbf{SD} & \textbf{VI} \\ \hline
+1 & \textit{Functional Completeness:} The system provides all six modules and the functions MENRO needs, from seedling requests and inventory to planting verification, survival monitoring, analytics, reports, and event scheduling. & 4.60 & 0.55 & Highly Functional \\ \hline
+2 & \textit{Functional Correctness:} Seedling request approvals, inventory and distribution quantities, verified planting counts, survival rates, and report figures produced by the system are accurate. & 4.60 & 0.55 & Highly Functional \\ \hline
+3 & \textit{Functional Appropriateness:} Functions such as geo-tagged photo verification and the tree monitoring workflow help MENRO personnel complete their tasks with only the necessary steps. & 4.60 & 0.55 & Highly Functional \\ \hline
+\multicolumn{2}{|r|}{\textbf{Overall Weighted Mean}} & \textbf{4.60} & \textbf{0.28} & \textbf{Highly Functional} \\ \hline
 \end{tabular}
 \end{table}
 
@@ -131,35 +149,35 @@ Usability is the degree to which the system can be used by MENRO personnel and p
 \centering
 \caption{Usability as Evaluated by the Participants (n = 20)}
 \label{tab:us-part}
-\begin{tabular}{|c|p{0.6\textwidth}|c|p{0.15\textwidth}|}
+\begin{tabular}{|c|>{\raggedright\arraybackslash}p{0.48\textwidth}|c|c|>{\raggedright\arraybackslash}p{0.19\textwidth}|}
 \hline
-\textbf{Item} & \textbf{Indicator} & \textbf{WM} & \textbf{VI} \\ \hline
-1 & I can easily find where to request seedlings, check my request status, and submit a planting report. & 4.40 & Highly Usable \\ \hline
-2 & I can submit a seedling request and a planting report in a few simple steps. & 4.30 & Highly Usable \\ \hline
-3 & I learned to use the system with little or no help from MENRO staff. & 4.25 & Highly Usable \\ \hline
-4 & The system shows clear messages that help me avoid and correct mistakes, such as missing information, a quantity above the available stock, or a photo taken outside the planting site. & 4.30 & Highly Usable \\ \hline
-5 & The screens, colors, and text are pleasant to look at and easy to read on my phone or computer. & 4.60 & Highly Usable \\ \hline
-6 & Participants of different ages, abilities, and levels of phone or computer experience can use the system. & 4.15 & Very Usable \\ \hline
-\multicolumn{2}{|r|}{\textbf{Overall Weighted Mean}} & \textbf{4.33} & \textbf{Highly Usable} \\ \hline
+\textbf{Item} & \textbf{Indicator} & \textbf{WM} & \textbf{SD} & \textbf{VI} \\ \hline
+1 & I can easily find where to request seedlings, check my request status, and submit a planting report. & 4.40 & 0.68 & Highly Usable \\ \hline
+2 & I can submit a seedling request and a planting report in a few simple steps. & 4.30 & 0.80 & Highly Usable \\ \hline
+3 & I learned to use the system with little or no help from MENRO staff. & 4.25 & 0.85 & Highly Usable \\ \hline
+4 & The system shows clear messages that help me avoid and correct mistakes, such as missing information, a quantity above the available stock, or a photo taken outside the planting site. & 4.30 & 0.80 & Highly Usable \\ \hline
+5 & The screens, colors, and text are pleasant to look at and easy to read on my phone or computer. & 4.60 & 0.68 & Highly Usable \\ \hline
+6 & Participants of different ages, abilities, and levels of phone or computer experience can use the system. & 4.15 & 1.09 & Very Usable \\ \hline
+\multicolumn{2}{|r|}{\textbf{Overall Weighted Mean}} & \textbf{4.33} & \textbf{0.69} & \textbf{Highly Usable} \\ \hline
 \end{tabular}
 \end{table}
 
-Table~\ref{tab:us-part} shows that the participants rated the system as \textit{Highly Usable}, with an overall weighted mean of 4.33. The interface aesthetics received the highest rating (4.60), and several participants wrote that the system was easy to navigate and that they liked the map of planting sites and the seedling request process. The lowest-rated item was accessibility for users of different ages, abilities, and levels of experience (4.15, \textit{Very Usable}), where three participants gave a rating of 2. The comments explain this result: one participant found the planting site selection confusing because no site was listed for the chosen barangay, another found the address fields confusing, and another suggested a Filipino-language option for residents who are not comfortable with English.
+Table~\ref{tab:us-part} shows that the participants rated the system as \textit{Highly Usable}, with an overall weighted mean of 4.33. The interface aesthetics received the highest rating (4.60), and several participants wrote that the system was easy to navigate and that they liked the map of planting sites and the seedling request process. The lowest-rated item was accessibility for users of different ages, abilities, and levels of experience (4.15, \textit{Very Usable}), where three participants gave a rating of 2; with an SD of 1.09, it is also the only item on which the respondents clearly disagreed. The comments explain this result: one participant found the planting site selection confusing because no site was listed for the chosen barangay, another found the address fields confusing, and another suggested a Filipino-language option for residents who are not comfortable with English.
 
 \begin{table}[H]
 \centering
 \caption{Usability as Evaluated by MENRO Personnel (n = 5)}
 \label{tab:us-menro}
-\begin{tabular}{|c|p{0.6\textwidth}|c|p{0.15\textwidth}|}
+\begin{tabular}{|c|>{\raggedright\arraybackslash}p{0.48\textwidth}|c|c|>{\raggedright\arraybackslash}p{0.19\textwidth}|}
 \hline
-\textbf{Item} & \textbf{Indicator} & \textbf{WM} & \textbf{VI} \\ \hline
-1 & Users can easily recognize which features are available and what each one does. & 4.40 & Highly Usable \\ \hline
-2 & Users can complete common tasks, such as requesting seedlings, submitting a planting report, and recording monitoring, in a few simple steps. & 4.60 & Highly Usable \\ \hline
-3 & Users can learn to use the main functions with little or no outside help. & 4.00 & Very Usable \\ \hline
-4 & The system shows clear messages that help users avoid and correct mistakes, such as missing information or an invalid photo. & 4.60 & Highly Usable \\ \hline
-5 & The screens, colors, and text are pleasant to look at and easy to read. & 4.40 & Highly Usable \\ \hline
-6 & The system can be used by people with different levels of computer or phone experience, ages, and abilities. & 4.60 & Highly Usable \\ \hline
-\multicolumn{2}{|r|}{\textbf{Overall Weighted Mean}} & \textbf{4.43} & \textbf{Highly Usable} \\ \hline
+\textbf{Item} & \textbf{Indicator} & \textbf{WM} & \textbf{SD} & \textbf{VI} \\ \hline
+1 & Users can easily recognize which features are available and what each one does. & 4.40 & 0.55 & Highly Usable \\ \hline
+2 & Users can complete common tasks, such as requesting seedlings, submitting a planting report, and recording monitoring, in a few simple steps. & 4.60 & 0.55 & Highly Usable \\ \hline
+3 & Users can learn to use the main functions with little or no outside help. & 4.00 & 0.71 & Very Usable \\ \hline
+4 & The system shows clear messages that help users avoid and correct mistakes, such as missing information or an invalid photo. & 4.60 & 0.55 & Highly Usable \\ \hline
+5 & The screens, colors, and text are pleasant to look at and easy to read. & 4.40 & 0.55 & Highly Usable \\ \hline
+6 & The system can be used by people with different levels of computer or phone experience, ages, and abilities. & 4.60 & 0.55 & Highly Usable \\ \hline
+\multicolumn{2}{|r|}{\textbf{Overall Weighted Mean}} & \textbf{4.43} & \textbf{0.28} & \textbf{Highly Usable} \\ \hline
 \end{tabular}
 \end{table}
 
@@ -169,16 +187,16 @@ As shown in Table~\ref{tab:us-menro}, the MENRO personnel rated the system as \t
 \centering
 \caption{Usability as Evaluated by the IT Experts (n = 5)}
 \label{tab:us-it}
-\begin{tabular}{|c|p{0.6\textwidth}|c|p{0.15\textwidth}|}
+\begin{tabular}{|c|>{\raggedright\arraybackslash}p{0.48\textwidth}|c|c|>{\raggedright\arraybackslash}p{0.19\textwidth}|}
 \hline
-\textbf{Item} & \textbf{Indicator} & \textbf{WM} & \textbf{VI} \\ \hline
-1 & \textit{Appropriateness Recognizability:} Users can easily recognize which modules and features are available and what each one is for. & 4.80 & Highly Usable \\ \hline
-2 & \textit{Learnability:} Users can learn the main forms and workflows, such as requesting seedlings and submitting planting reports, with little or no outside help. & 4.80 & Highly Usable \\ \hline
-3 & \textit{Operability:} Navigation menus, buttons, forms, filters, and tables are easy to operate and control. & 4.80 & Highly Usable \\ \hline
-4 & \textit{User Error Protection:} Required-field validation, clear error messages, and confirmation prompts prevent invalid submissions and help users correct mistakes. & 4.40 & Highly Usable \\ \hline
-5 & \textit{User Interface Aesthetics:} Screens use consistent colors, fonts, icons, and layouts that are pleasant to look at and easy to read. & 4.40 & Highly Usable \\ \hline
-6 & \textit{Accessibility:} The system remains usable on desktop, tablet, and mobile screens, with readable labels and controls that can be operated with a keyboard. & 5.00 & Highly Usable \\ \hline
-\multicolumn{2}{|r|}{\textbf{Overall Weighted Mean}} & \textbf{4.70} & \textbf{Highly Usable} \\ \hline
+\textbf{Item} & \textbf{Indicator} & \textbf{WM} & \textbf{SD} & \textbf{VI} \\ \hline
+1 & \textit{Appropriateness Recognizability:} Users can easily recognize which modules and features are available and what each one is for. & 4.80 & 0.45 & Highly Usable \\ \hline
+2 & \textit{Learnability:} Users can learn the main forms and workflows, such as requesting seedlings and submitting planting reports, with little or no outside help. & 4.80 & 0.45 & Highly Usable \\ \hline
+3 & \textit{Operability:} Navigation menus, buttons, forms, filters, and tables are easy to operate and control. & 4.80 & 0.45 & Highly Usable \\ \hline
+4 & \textit{User Error Protection:} Required-field validation, clear error messages, and confirmation prompts prevent invalid submissions and help users correct mistakes. & 4.40 & 0.55 & Highly Usable \\ \hline
+5 & \textit{User Interface Aesthetics:} Screens use consistent colors, fonts, icons, and layouts that are pleasant to look at and easy to read. & 4.40 & 0.55 & Highly Usable \\ \hline
+6 & \textit{Accessibility:} The system remains usable on desktop, tablet, and mobile screens, with readable labels and controls that can be operated with a keyboard. & 5.00 & 0.00 & Highly Usable \\ \hline
+\multicolumn{2}{|r|}{\textbf{Overall Weighted Mean}} & \textbf{4.70} & \textbf{0.14} & \textbf{Highly Usable} \\ \hline
 \end{tabular}
 \end{table}
 
@@ -192,13 +210,13 @@ Performance efficiency is the performance of the system relative to the amount o
 \centering
 \caption{Performance Efficiency as Evaluated by the IT Experts (n = 5)}
 \label{tab:pe-it}
-\begin{tabular}{|c|p{0.6\textwidth}|c|p{0.15\textwidth}|}
+\begin{tabular}{|c|>{\raggedright\arraybackslash}p{0.48\textwidth}|c|c|>{\raggedright\arraybackslash}p{0.19\textwidth}|}
 \hline
-\textbf{Item} & \textbf{Indicator} & \textbf{WM} & \textbf{VI} \\ \hline
-1 & \textit{Time Behaviour:} Pages, record lists, form submissions, analytics charts, and generated reports load and respond within a reasonable time. & 4.20 & Very Efficient \\ \hline
-2 & \textit{Resource Utilization:} The system uses network data, server, database, and storage resources reasonably, including when planting photos and documents are uploaded. & 4.80 & Highly Efficient \\ \hline
-3 & \textit{Capacity:} The system keeps working properly as the number of users, requests, planting records, photos, and simultaneous operations increases. & 4.80 & Highly Efficient \\ \hline
-\multicolumn{2}{|r|}{\textbf{Overall Weighted Mean}} & \textbf{4.60} & \textbf{Highly Efficient} \\ \hline
+\textbf{Item} & \textbf{Indicator} & \textbf{WM} & \textbf{SD} & \textbf{VI} \\ \hline
+1 & \textit{Time Behaviour:} Pages, record lists, form submissions, analytics charts, and generated reports load and respond within a reasonable time. & 4.20 & 0.84 & Very Efficient \\ \hline
+2 & \textit{Resource Utilization:} The system uses network data, server, database, and storage resources reasonably, including when planting photos and documents are uploaded. & 4.80 & 0.45 & Highly Efficient \\ \hline
+3 & \textit{Capacity:} The system keeps working properly as the number of users, requests, planting records, photos, and simultaneous operations increases. & 4.80 & 0.45 & Highly Efficient \\ \hline
+\multicolumn{2}{|r|}{\textbf{Overall Weighted Mean}} & \textbf{4.60} & \textbf{0.37} & \textbf{Highly Efficient} \\ \hline
 \end{tabular}
 \end{table}
 
@@ -212,15 +230,15 @@ Security is the degree to which the system protects information and data so that
 \centering
 \caption{Security as Evaluated by the IT Experts (n = 5)}
 \label{tab:sec-it}
-\begin{tabular}{|c|p{0.6\textwidth}|c|p{0.15\textwidth}|}
+\begin{tabular}{|c|>{\raggedright\arraybackslash}p{0.48\textwidth}|c|c|>{\raggedright\arraybackslash}p{0.19\textwidth}|}
 \hline
-\textbf{Item} & \textbf{Indicator} & \textbf{WM} & \textbf{VI} \\ \hline
-1 & \textit{Confidentiality:} Requester details, planting evidence photos, and restricted records can be viewed only by authorized users according to their role. & 5.00 & Highly Secure \\ \hline
-2 & \textit{Integrity:} Users cannot change requests, inventory, planting reports, or monitoring records beyond what their role allows, and the server rejects invalid data. & 4.80 & Highly Secure \\ \hline
-3 & \textit{Non-repudiation:} Submissions, approvals, returns, and verification decisions are recorded with dates so that they can be proven to have taken place. & 4.40 & Highly Secure \\ \hline
-4 & \textit{Accountability:} Actions such as request approvals, seedling releases, and report reviews can be traced to the Staff or Admin account that performed them. & 4.20 & Very Secure \\ \hline
-5 & \textit{Authenticity:} Users must sign in with a verified account (e-mail and password, or Google), and the server confirms each user's identity before granting access. & 4.60 & Highly Secure \\ \hline
-\multicolumn{2}{|r|}{\textbf{Overall Weighted Mean}} & \textbf{4.60} & \textbf{Highly Secure} \\ \hline
+\textbf{Item} & \textbf{Indicator} & \textbf{WM} & \textbf{SD} & \textbf{VI} \\ \hline
+1 & \textit{Confidentiality:} Requester details, planting evidence photos, and restricted records can be viewed only by authorized users according to their role. & 5.00 & 0.00 & Highly Secure \\ \hline
+2 & \textit{Integrity:} Users cannot change requests, inventory, planting reports, or monitoring records beyond what their role allows, and the server rejects invalid data. & 4.80 & 0.45 & Highly Secure \\ \hline
+3 & \textit{Non-repudiation:} Submissions, approvals, returns, and verification decisions are recorded with dates so that they can be proven to have taken place. & 4.40 & 0.55 & Highly Secure \\ \hline
+4 & \textit{Accountability:} Actions such as request approvals, seedling releases, and report reviews can be traced to the Staff or Admin account that performed them. & 4.20 & 0.45 & Very Secure \\ \hline
+5 & \textit{Authenticity:} Users must sign in with a verified account (e-mail and password, or Google), and the server confirms each user's identity before granting access. & 4.60 & 0.55 & Highly Secure \\ \hline
+\multicolumn{2}{|r|}{\textbf{Overall Weighted Mean}} & \textbf{4.60} & \textbf{0.24} & \textbf{Highly Secure} \\ \hline
 \end{tabular}
 \end{table}
 
@@ -245,9 +263,9 @@ Security & -- & -- & 4.60 & 4.60 & Excellent \\ \hline
 \end{tabular}
 \end{table}
 
-The system obtained an overall weighted mean of 4.53, interpreted as \textit{Excellent}. All four quality characteristics fall within the highest range of the scale: Performance Efficiency and Security (4.60 each), Functional Suitability (4.53), and Usability (4.41). The 25 end users alone rated Functional Suitability at 4.51 and Usability at 4.35, both \textit{Excellent}, so the people who will use the system day to day agree with the IT experts' assessment.
+The system obtained an overall weighted mean of 4.53, interpreted as \textit{Excellent}. The standard deviations of all characteristics were below 1.00 for every group (Tables~\ref{tab:fs-part} to~\ref{tab:sec-it}), so the respondents largely agreed in their ratings. All four quality characteristics fall within the highest range of the scale: Performance Efficiency and Security (4.60 each), Functional Suitability (4.53), and Usability (4.41). The 25 end users alone rated Functional Suitability at 4.51 and Usability at 4.35, both \textit{Excellent}, so the people who will use the system day to day agree with the IT experts' assessment.
 
-The results also show where the system can still improve. Across the groups, the lowest-rated items were the location checking of geo-tagged photographs (4.30 from participants and 3.80 from MENRO personnel), accessibility for users with different levels of experience (4.15 from participants), learnability for MENRO personnel (4.00), and response time (4.20) and accountability (4.20) from the IT experts. These findings are addressed in the recommendations in Chapter 7.
+The results also show where the system can still improve. Across the groups, the lowest-rated items were the location checking of geo-tagged photographs (4.30 from all participants, 4.00 from the participants who submitted planting reports, and 3.80 from MENRO personnel), accessibility for users with different levels of experience (4.15 from participants), learnability for MENRO personnel (4.00), and response time (4.20) and accountability (4.20) from the IT experts. These findings are addressed in the recommendations in Chapter 7.
 
 \subsection{Comments and Suggestions of the Respondents}
 

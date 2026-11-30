@@ -627,7 +627,7 @@ Validation determines whether the completed system satisfies the needs of its us
 
 The number of end-user respondents was computed using Slovin's formula, $n = N / (1 + Ne^{2})$, where $n$ is the sample size, $N$ is the population, and $e$ is the margin of error. With a population of 27 end users and a margin of error of 5\%, the required sample is $27 / (1 + 27 \times 0.05^{2}) = 25.29$, or 25 respondents. The respondents were chosen through purposive sampling, a non-probability sampling technique in which respondents are deliberately selected because they have the knowledge and experience needed for the study. Only people who had actually used the system were selected: the MENRO Administrator and four MENRO Staff, who manage the reforestation records, and 20 participants who registered in the system to request seedlings and report plantings, including students and school organizations, residents, barangay units, and private and civic organizations. In addition, five IT experts were purposively selected to judge the technical quality of the software, for a total of 30 respondents.
 
-End users rated Functional Suitability and Usability, the characteristics they can judge from their own use of the system, while the IT experts rated all four characteristics. Respondents first performed actual tasks in the system, such as registering and signing in, submitting a seedling request, submitting a planting report with geo-tagged photographs, reviewing submissions, viewing the map and dashboard, and generating a report, and then answered the questionnaire using the five-point Likert scale in Table~\ref{tab:likert}. The responses were analyzed using the weighted mean.
+End users rated Functional Suitability and Usability, the characteristics they can judge from their own use of the system, while the IT experts rated all four characteristics. Respondents first performed actual tasks in the system, such as registering and signing in, submitting a seedling request, submitting a planting report with geo-tagged photographs, reviewing submissions, viewing the map and dashboard, and generating a report, and then answered the questionnaire using the five-point Likert scale in Table~\ref{tab:likert}. The responses were analyzed using the weighted mean and the standard deviation.
 
 \begin{table}[H]
 \centering
@@ -1042,7 +1042,7 @@ IT Experts & 5 & All four characteristics \\ \hline
 \end{tabular}
 \end{table}
 
-End users evaluated the system on the two characteristics they can judge from their own use of it, Functional Suitability and Usability. The IT experts evaluated all four characteristics, including Performance Efficiency and Security, which require technical knowledge to assess. Each group used a questionnaire whose items were worded for its own role. The participants answered an online form after registering and signing in to the system with their Google accounts, and the MENRO personnel and IT experts answered printed forms after using the system. All items were rated on the five-point Likert scale in Table~\ref{tab:likert}, and the responses were analyzed using the weighted mean and interpreted using the scales in Tables~\ref{tab:scale-fs} to~\ref{tab:scale-sec}.
+End users evaluated the system on the two characteristics they can judge from their own use of it, Functional Suitability and Usability. The IT experts evaluated all four characteristics, including Performance Efficiency and Security, which require technical knowledge to assess. Each group used a questionnaire whose items were worded for its own role. The participants answered an online form after registering and signing in to the system with their Google accounts, and the MENRO personnel and IT experts answered printed forms after using the system. All items were rated on the five-point Likert scale in Table~\ref{tab:likert}. The responses were analyzed using the weighted mean (WM), interpreted using the scales in Tables~\ref{tab:scale-fs} to~\ref{tab:scale-sec}, and the standard deviation (SD), which shows how closely the respondents agreed: an SD below 1.00 means that most ratings were within one point of the mean. The SD of an item is computed from the individual ratings, and the SD of a characteristic is computed from each respondent's mean rating for that characteristic.
 
 Table~\ref{tab:profile} summarizes the profile of the 20 participant respondents.
 
@@ -1080,33 +1080,51 @@ Functional suitability is the degree to which the system provides functions that
 \centering
 \caption{Functional Suitability as Evaluated by the Participants (n = 20)}
 \label{tab:fs-part}
-\begin{tabular}{|c|p{0.6\textwidth}|c|p{0.15\textwidth}|}
+\begin{tabular}{|c|>{\raggedright\arraybackslash}p{0.48\textwidth}|c|c|>{\raggedright\arraybackslash}p{0.19\textwidth}|}
 \hline
-\textbf{Item} & \textbf{Indicator} & \textbf{WM} & \textbf{VI} \\ \hline
-1 & The system provides all the functions I need as a Participant: creating an account, requesting seedlings, tracking my request, and submitting a planting report. & 4.75 & Highly Functional \\ \hline
-2 & The seedling request form correctly saves the seedlings, quantities, purpose, planting site, and request letter I submit. & 4.60 & Highly Functional \\ \hline
-3 & My request status (such as Pending, Approved, Returned for Correction, Released) and notifications are accurate and updated on time. & 4.60 & Highly Functional \\ \hline
-4 & The released seedlings and quantities shown in the system match what I actually received from MENRO. & 4.55 & Highly Functional \\ \hline
-5 & The planting report correctly records my geo-tagged photos and location, and confirms that the photos were taken at the planting site. & 4.30 & Highly Functional \\ \hline
-\multicolumn{2}{|r|}{\textbf{Overall Weighted Mean}} & \textbf{4.56} & \textbf{Highly Functional} \\ \hline
+\textbf{Item} & \textbf{Indicator} & \textbf{WM} & \textbf{SD} & \textbf{VI} \\ \hline
+1 & The system provides all the functions I need as a Participant: creating an account, requesting seedlings, tracking my request, and submitting a planting report. & 4.75 & 0.44 & Highly Functional \\ \hline
+2 & The seedling request form correctly saves the seedlings, quantities, purpose, planting site, and request letter I submit. & 4.60 & 0.50 & Highly Functional \\ \hline
+3 & My request status (such as Pending, Approved, Returned for Correction, Released) and notifications are accurate and updated on time. & 4.60 & 0.60 & Highly Functional \\ \hline
+4 & The released seedlings and quantities shown in the system match what I actually received from MENRO. & 4.55 & 0.60 & Highly Functional \\ \hline
+5 & The planting report correctly records my geo-tagged photos and location, and confirms that the photos were taken at the planting site. & 4.30 & 0.80 & Highly Functional \\ \hline
+\multicolumn{2}{|r|}{\textbf{Overall Weighted Mean}} & \textbf{4.56} & \textbf{0.51} & \textbf{Highly Functional} \\ \hline
 \end{tabular}
 \end{table}
 
 As shown in Table~\ref{tab:fs-part}, the participants rated the functional suitability of the system as \textit{Highly Functional}, with an overall weighted mean of 4.56. The highest-rated item was the completeness of the participant functions (4.75), followed by the correct saving of seedling requests and the accuracy of request status and notifications (both 4.60). The lowest-rated item, although still \textit{Highly Functional}, was the recording and site confirmation of geo-tagged planting photographs (4.30). This item had the most ratings of 3 (four respondents), and two participants mentioned geo-tag accuracy in their comments. The result is consistent with the limits of smartphone GPS discussed in Chapter 2, where accuracy varies between devices and under tree cover~\cite{huang2022,gnss2022}.
 
+Not every participant used every function. Items 2 to 5 of Table~\ref{tab:fs-part} refer to specific functions, so their ratings were also computed using only the participants who reported using the function concerned, as shown in Table~\ref{tab:fs-users}.
+
+\begin{table}[H]
+\centering
+\caption{Feature-Specific Functional Suitability Items Rated Only by Participants Who Used the Feature}
+\label{tab:fs-users}
+\begin{tabular}{|c|>{\raggedright\arraybackslash}p{0.4\textwidth}|c|c|c|>{\raggedright\arraybackslash}p{0.19\textwidth}|}
+\hline
+\textbf{Item} & \textbf{Function Used} & \textbf{n} & \textbf{WM} & \textbf{SD} & \textbf{VI} \\ \hline
+2 & Submitting a seedling request & 14 & 4.50 & 0.52 & Highly Functional \\ \hline
+3 & Tracking request status and notifications & 9 & 4.67 & 0.50 & Highly Functional \\ \hline
+4 & Receiving released seedlings & 10 & 4.50 & 0.53 & Highly Functional \\ \hline
+5 & Submitting a geo-tagged planting report & 7 & 4.00 & 0.82 & Very Functional \\ \hline
+\end{tabular}
+\end{table}
+
+Among actual users, request tracking and notifications rated slightly higher (4.67), while the seedling request form and released quantities stayed in the \textit{Highly Functional} range (4.50). The planting report item dropped from 4.30 to 4.00, \textit{Very Functional}, when rated only by the seven participants who actually submitted a geo-tagged planting report. The participants who used the photo verification most directly were therefore the least satisfied with it, which agrees with the MENRO personnel's rating of the same function (3.80) and makes the location checking of planting photographs the clearest area for improvement.
+
 \begin{table}[H]
 \centering
 \caption{Functional Suitability as Evaluated by MENRO Personnel (n = 5)}
 \label{tab:fs-menro}
-\begin{tabular}{|c|p{0.6\textwidth}|c|p{0.15\textwidth}|}
+\begin{tabular}{|c|>{\raggedright\arraybackslash}p{0.48\textwidth}|c|c|>{\raggedright\arraybackslash}p{0.19\textwidth}|}
 \hline
-\textbf{Item} & \textbf{Indicator} & \textbf{WM} & \textbf{VI} \\ \hline
-1 & The system provides all the functions needed to manage seedling inventory, requests, approval, release, and planting reports. & 4.40 & Highly Functional \\ \hline
-2 & The request, approval, and release steps work in the correct order and update the seedling inventory correctly. & 4.40 & Highly Functional \\ \hline
-3 & The photo checking correctly identifies photos taken within the planting site and flags doubtful or duplicate photos. & 3.80 & Very Functional \\ \hline
-4 & The tree survival monitoring and the survival rate computation give correct and clear results. & 4.60 & Highly Functional \\ \hline
-5 & The analytics, reports, and event scheduling functions help MENRO staff accomplish their tasks. & 4.40 & Highly Functional \\ \hline
-\multicolumn{2}{|r|}{\textbf{Overall Weighted Mean}} & \textbf{4.32} & \textbf{Highly Functional} \\ \hline
+\textbf{Item} & \textbf{Indicator} & \textbf{WM} & \textbf{SD} & \textbf{VI} \\ \hline
+1 & The system provides all the functions needed to manage seedling inventory, requests, approval, release, and planting reports. & 4.40 & 0.55 & Highly Functional \\ \hline
+2 & The request, approval, and release steps work in the correct order and update the seedling inventory correctly. & 4.40 & 0.55 & Highly Functional \\ \hline
+3 & The photo checking correctly identifies photos taken within the planting site and flags doubtful or duplicate photos. & 3.80 & 0.84 & Very Functional \\ \hline
+4 & The tree survival monitoring and the survival rate computation give correct and clear results. & 4.60 & 0.55 & Highly Functional \\ \hline
+5 & The analytics, reports, and event scheduling functions help MENRO staff accomplish their tasks. & 4.40 & 0.55 & Highly Functional \\ \hline
+\multicolumn{2}{|r|}{\textbf{Overall Weighted Mean}} & \textbf{4.32} & \textbf{0.27} & \textbf{Highly Functional} \\ \hline
 \end{tabular}
 \end{table}
 
@@ -1116,13 +1134,13 @@ Table~\ref{tab:fs-menro} shows that the MENRO Administrator and Staff rated the 
 \centering
 \caption{Functional Suitability as Evaluated by the IT Experts (n = 5)}
 \label{tab:fs-it}
-\begin{tabular}{|c|p{0.6\textwidth}|c|p{0.15\textwidth}|}
+\begin{tabular}{|c|>{\raggedright\arraybackslash}p{0.48\textwidth}|c|c|>{\raggedright\arraybackslash}p{0.19\textwidth}|}
 \hline
-\textbf{Item} & \textbf{Indicator} & \textbf{WM} & \textbf{VI} \\ \hline
-1 & \textit{Functional Completeness:} The system provides all six modules and the functions MENRO needs, from seedling requests and inventory to planting verification, survival monitoring, analytics, reports, and event scheduling. & 4.60 & Highly Functional \\ \hline
-2 & \textit{Functional Correctness:} Seedling request approvals, inventory and distribution quantities, verified planting counts, survival rates, and report figures produced by the system are accurate. & 4.60 & Highly Functional \\ \hline
-3 & \textit{Functional Appropriateness:} Functions such as geo-tagged photo verification and the tree monitoring workflow help MENRO personnel complete their tasks with only the necessary steps. & 4.60 & Highly Functional \\ \hline
-\multicolumn{2}{|r|}{\textbf{Overall Weighted Mean}} & \textbf{4.60} & \textbf{Highly Functional} \\ \hline
+\textbf{Item} & \textbf{Indicator} & \textbf{WM} & \textbf{SD} & \textbf{VI} \\ \hline
+1 & \textit{Functional Completeness:} The system provides all six modules and the functions MENRO needs, from seedling requests and inventory to planting verification, survival monitoring, analytics, reports, and event scheduling. & 4.60 & 0.55 & Highly Functional \\ \hline
+2 & \textit{Functional Correctness:} Seedling request approvals, inventory and distribution quantities, verified planting counts, survival rates, and report figures produced by the system are accurate. & 4.60 & 0.55 & Highly Functional \\ \hline
+3 & \textit{Functional Appropriateness:} Functions such as geo-tagged photo verification and the tree monitoring workflow help MENRO personnel complete their tasks with only the necessary steps. & 4.60 & 0.55 & Highly Functional \\ \hline
+\multicolumn{2}{|r|}{\textbf{Overall Weighted Mean}} & \textbf{4.60} & \textbf{0.28} & \textbf{Highly Functional} \\ \hline
 \end{tabular}
 \end{table}
 
@@ -1136,35 +1154,35 @@ Usability is the degree to which the system can be used by MENRO personnel and p
 \centering
 \caption{Usability as Evaluated by the Participants (n = 20)}
 \label{tab:us-part}
-\begin{tabular}{|c|p{0.6\textwidth}|c|p{0.15\textwidth}|}
+\begin{tabular}{|c|>{\raggedright\arraybackslash}p{0.48\textwidth}|c|c|>{\raggedright\arraybackslash}p{0.19\textwidth}|}
 \hline
-\textbf{Item} & \textbf{Indicator} & \textbf{WM} & \textbf{VI} \\ \hline
-1 & I can easily find where to request seedlings, check my request status, and submit a planting report. & 4.40 & Highly Usable \\ \hline
-2 & I can submit a seedling request and a planting report in a few simple steps. & 4.30 & Highly Usable \\ \hline
-3 & I learned to use the system with little or no help from MENRO staff. & 4.25 & Highly Usable \\ \hline
-4 & The system shows clear messages that help me avoid and correct mistakes, such as missing information, a quantity above the available stock, or a photo taken outside the planting site. & 4.30 & Highly Usable \\ \hline
-5 & The screens, colors, and text are pleasant to look at and easy to read on my phone or computer. & 4.60 & Highly Usable \\ \hline
-6 & Participants of different ages, abilities, and levels of phone or computer experience can use the system. & 4.15 & Very Usable \\ \hline
-\multicolumn{2}{|r|}{\textbf{Overall Weighted Mean}} & \textbf{4.33} & \textbf{Highly Usable} \\ \hline
+\textbf{Item} & \textbf{Indicator} & \textbf{WM} & \textbf{SD} & \textbf{VI} \\ \hline
+1 & I can easily find where to request seedlings, check my request status, and submit a planting report. & 4.40 & 0.68 & Highly Usable \\ \hline
+2 & I can submit a seedling request and a planting report in a few simple steps. & 4.30 & 0.80 & Highly Usable \\ \hline
+3 & I learned to use the system with little or no help from MENRO staff. & 4.25 & 0.85 & Highly Usable \\ \hline
+4 & The system shows clear messages that help me avoid and correct mistakes, such as missing information, a quantity above the available stock, or a photo taken outside the planting site. & 4.30 & 0.80 & Highly Usable \\ \hline
+5 & The screens, colors, and text are pleasant to look at and easy to read on my phone or computer. & 4.60 & 0.68 & Highly Usable \\ \hline
+6 & Participants of different ages, abilities, and levels of phone or computer experience can use the system. & 4.15 & 1.09 & Very Usable \\ \hline
+\multicolumn{2}{|r|}{\textbf{Overall Weighted Mean}} & \textbf{4.33} & \textbf{0.69} & \textbf{Highly Usable} \\ \hline
 \end{tabular}
 \end{table}
 
-Table~\ref{tab:us-part} shows that the participants rated the system as \textit{Highly Usable}, with an overall weighted mean of 4.33. The interface aesthetics received the highest rating (4.60), and several participants wrote that the system was easy to navigate and that they liked the map of planting sites and the seedling request process. The lowest-rated item was accessibility for users of different ages, abilities, and levels of experience (4.15, \textit{Very Usable}), where three participants gave a rating of 2. The comments explain this result: one participant found the planting site selection confusing because no site was listed for the chosen barangay, another found the address fields confusing, and another suggested a Filipino-language option for residents who are not comfortable with English.
+Table~\ref{tab:us-part} shows that the participants rated the system as \textit{Highly Usable}, with an overall weighted mean of 4.33. The interface aesthetics received the highest rating (4.60), and several participants wrote that the system was easy to navigate and that they liked the map of planting sites and the seedling request process. The lowest-rated item was accessibility for users of different ages, abilities, and levels of experience (4.15, \textit{Very Usable}), where three participants gave a rating of 2; with an SD of 1.09, it is also the only item on which the respondents clearly disagreed. The comments explain this result: one participant found the planting site selection confusing because no site was listed for the chosen barangay, another found the address fields confusing, and another suggested a Filipino-language option for residents who are not comfortable with English.
 
 \begin{table}[H]
 \centering
 \caption{Usability as Evaluated by MENRO Personnel (n = 5)}
 \label{tab:us-menro}
-\begin{tabular}{|c|p{0.6\textwidth}|c|p{0.15\textwidth}|}
+\begin{tabular}{|c|>{\raggedright\arraybackslash}p{0.48\textwidth}|c|c|>{\raggedright\arraybackslash}p{0.19\textwidth}|}
 \hline
-\textbf{Item} & \textbf{Indicator} & \textbf{WM} & \textbf{VI} \\ \hline
-1 & Users can easily recognize which features are available and what each one does. & 4.40 & Highly Usable \\ \hline
-2 & Users can complete common tasks, such as requesting seedlings, submitting a planting report, and recording monitoring, in a few simple steps. & 4.60 & Highly Usable \\ \hline
-3 & Users can learn to use the main functions with little or no outside help. & 4.00 & Very Usable \\ \hline
-4 & The system shows clear messages that help users avoid and correct mistakes, such as missing information or an invalid photo. & 4.60 & Highly Usable \\ \hline
-5 & The screens, colors, and text are pleasant to look at and easy to read. & 4.40 & Highly Usable \\ \hline
-6 & The system can be used by people with different levels of computer or phone experience, ages, and abilities. & 4.60 & Highly Usable \\ \hline
-\multicolumn{2}{|r|}{\textbf{Overall Weighted Mean}} & \textbf{4.43} & \textbf{Highly Usable} \\ \hline
+\textbf{Item} & \textbf{Indicator} & \textbf{WM} & \textbf{SD} & \textbf{VI} \\ \hline
+1 & Users can easily recognize which features are available and what each one does. & 4.40 & 0.55 & Highly Usable \\ \hline
+2 & Users can complete common tasks, such as requesting seedlings, submitting a planting report, and recording monitoring, in a few simple steps. & 4.60 & 0.55 & Highly Usable \\ \hline
+3 & Users can learn to use the main functions with little or no outside help. & 4.00 & 0.71 & Very Usable \\ \hline
+4 & The system shows clear messages that help users avoid and correct mistakes, such as missing information or an invalid photo. & 4.60 & 0.55 & Highly Usable \\ \hline
+5 & The screens, colors, and text are pleasant to look at and easy to read. & 4.40 & 0.55 & Highly Usable \\ \hline
+6 & The system can be used by people with different levels of computer or phone experience, ages, and abilities. & 4.60 & 0.55 & Highly Usable \\ \hline
+\multicolumn{2}{|r|}{\textbf{Overall Weighted Mean}} & \textbf{4.43} & \textbf{0.28} & \textbf{Highly Usable} \\ \hline
 \end{tabular}
 \end{table}
 
@@ -1174,16 +1192,16 @@ As shown in Table~\ref{tab:us-menro}, the MENRO personnel rated the system as \t
 \centering
 \caption{Usability as Evaluated by the IT Experts (n = 5)}
 \label{tab:us-it}
-\begin{tabular}{|c|p{0.6\textwidth}|c|p{0.15\textwidth}|}
+\begin{tabular}{|c|>{\raggedright\arraybackslash}p{0.48\textwidth}|c|c|>{\raggedright\arraybackslash}p{0.19\textwidth}|}
 \hline
-\textbf{Item} & \textbf{Indicator} & \textbf{WM} & \textbf{VI} \\ \hline
-1 & \textit{Appropriateness Recognizability:} Users can easily recognize which modules and features are available and what each one is for. & 4.80 & Highly Usable \\ \hline
-2 & \textit{Learnability:} Users can learn the main forms and workflows, such as requesting seedlings and submitting planting reports, with little or no outside help. & 4.80 & Highly Usable \\ \hline
-3 & \textit{Operability:} Navigation menus, buttons, forms, filters, and tables are easy to operate and control. & 4.80 & Highly Usable \\ \hline
-4 & \textit{User Error Protection:} Required-field validation, clear error messages, and confirmation prompts prevent invalid submissions and help users correct mistakes. & 4.40 & Highly Usable \\ \hline
-5 & \textit{User Interface Aesthetics:} Screens use consistent colors, fonts, icons, and layouts that are pleasant to look at and easy to read. & 4.40 & Highly Usable \\ \hline
-6 & \textit{Accessibility:} The system remains usable on desktop, tablet, and mobile screens, with readable labels and controls that can be operated with a keyboard. & 5.00 & Highly Usable \\ \hline
-\multicolumn{2}{|r|}{\textbf{Overall Weighted Mean}} & \textbf{4.70} & \textbf{Highly Usable} \\ \hline
+\textbf{Item} & \textbf{Indicator} & \textbf{WM} & \textbf{SD} & \textbf{VI} \\ \hline
+1 & \textit{Appropriateness Recognizability:} Users can easily recognize which modules and features are available and what each one is for. & 4.80 & 0.45 & Highly Usable \\ \hline
+2 & \textit{Learnability:} Users can learn the main forms and workflows, such as requesting seedlings and submitting planting reports, with little or no outside help. & 4.80 & 0.45 & Highly Usable \\ \hline
+3 & \textit{Operability:} Navigation menus, buttons, forms, filters, and tables are easy to operate and control. & 4.80 & 0.45 & Highly Usable \\ \hline
+4 & \textit{User Error Protection:} Required-field validation, clear error messages, and confirmation prompts prevent invalid submissions and help users correct mistakes. & 4.40 & 0.55 & Highly Usable \\ \hline
+5 & \textit{User Interface Aesthetics:} Screens use consistent colors, fonts, icons, and layouts that are pleasant to look at and easy to read. & 4.40 & 0.55 & Highly Usable \\ \hline
+6 & \textit{Accessibility:} The system remains usable on desktop, tablet, and mobile screens, with readable labels and controls that can be operated with a keyboard. & 5.00 & 0.00 & Highly Usable \\ \hline
+\multicolumn{2}{|r|}{\textbf{Overall Weighted Mean}} & \textbf{4.70} & \textbf{0.14} & \textbf{Highly Usable} \\ \hline
 \end{tabular}
 \end{table}
 
@@ -1197,13 +1215,13 @@ Performance efficiency is the performance of the system relative to the amount o
 \centering
 \caption{Performance Efficiency as Evaluated by the IT Experts (n = 5)}
 \label{tab:pe-it}
-\begin{tabular}{|c|p{0.6\textwidth}|c|p{0.15\textwidth}|}
+\begin{tabular}{|c|>{\raggedright\arraybackslash}p{0.48\textwidth}|c|c|>{\raggedright\arraybackslash}p{0.19\textwidth}|}
 \hline
-\textbf{Item} & \textbf{Indicator} & \textbf{WM} & \textbf{VI} \\ \hline
-1 & \textit{Time Behaviour:} Pages, record lists, form submissions, analytics charts, and generated reports load and respond within a reasonable time. & 4.20 & Very Efficient \\ \hline
-2 & \textit{Resource Utilization:} The system uses network data, server, database, and storage resources reasonably, including when planting photos and documents are uploaded. & 4.80 & Highly Efficient \\ \hline
-3 & \textit{Capacity:} The system keeps working properly as the number of users, requests, planting records, photos, and simultaneous operations increases. & 4.80 & Highly Efficient \\ \hline
-\multicolumn{2}{|r|}{\textbf{Overall Weighted Mean}} & \textbf{4.60} & \textbf{Highly Efficient} \\ \hline
+\textbf{Item} & \textbf{Indicator} & \textbf{WM} & \textbf{SD} & \textbf{VI} \\ \hline
+1 & \textit{Time Behaviour:} Pages, record lists, form submissions, analytics charts, and generated reports load and respond within a reasonable time. & 4.20 & 0.84 & Very Efficient \\ \hline
+2 & \textit{Resource Utilization:} The system uses network data, server, database, and storage resources reasonably, including when planting photos and documents are uploaded. & 4.80 & 0.45 & Highly Efficient \\ \hline
+3 & \textit{Capacity:} The system keeps working properly as the number of users, requests, planting records, photos, and simultaneous operations increases. & 4.80 & 0.45 & Highly Efficient \\ \hline
+\multicolumn{2}{|r|}{\textbf{Overall Weighted Mean}} & \textbf{4.60} & \textbf{0.37} & \textbf{Highly Efficient} \\ \hline
 \end{tabular}
 \end{table}
 
@@ -1217,15 +1235,15 @@ Security is the degree to which the system protects information and data so that
 \centering
 \caption{Security as Evaluated by the IT Experts (n = 5)}
 \label{tab:sec-it}
-\begin{tabular}{|c|p{0.6\textwidth}|c|p{0.15\textwidth}|}
+\begin{tabular}{|c|>{\raggedright\arraybackslash}p{0.48\textwidth}|c|c|>{\raggedright\arraybackslash}p{0.19\textwidth}|}
 \hline
-\textbf{Item} & \textbf{Indicator} & \textbf{WM} & \textbf{VI} \\ \hline
-1 & \textit{Confidentiality:} Requester details, planting evidence photos, and restricted records can be viewed only by authorized users according to their role. & 5.00 & Highly Secure \\ \hline
-2 & \textit{Integrity:} Users cannot change requests, inventory, planting reports, or monitoring records beyond what their role allows, and the server rejects invalid data. & 4.80 & Highly Secure \\ \hline
-3 & \textit{Non-repudiation:} Submissions, approvals, returns, and verification decisions are recorded with dates so that they can be proven to have taken place. & 4.40 & Highly Secure \\ \hline
-4 & \textit{Accountability:} Actions such as request approvals, seedling releases, and report reviews can be traced to the Staff or Admin account that performed them. & 4.20 & Very Secure \\ \hline
-5 & \textit{Authenticity:} Users must sign in with a verified account (e-mail and password, or Google), and the server confirms each user's identity before granting access. & 4.60 & Highly Secure \\ \hline
-\multicolumn{2}{|r|}{\textbf{Overall Weighted Mean}} & \textbf{4.60} & \textbf{Highly Secure} \\ \hline
+\textbf{Item} & \textbf{Indicator} & \textbf{WM} & \textbf{SD} & \textbf{VI} \\ \hline
+1 & \textit{Confidentiality:} Requester details, planting evidence photos, and restricted records can be viewed only by authorized users according to their role. & 5.00 & 0.00 & Highly Secure \\ \hline
+2 & \textit{Integrity:} Users cannot change requests, inventory, planting reports, or monitoring records beyond what their role allows, and the server rejects invalid data. & 4.80 & 0.45 & Highly Secure \\ \hline
+3 & \textit{Non-repudiation:} Submissions, approvals, returns, and verification decisions are recorded with dates so that they can be proven to have taken place. & 4.40 & 0.55 & Highly Secure \\ \hline
+4 & \textit{Accountability:} Actions such as request approvals, seedling releases, and report reviews can be traced to the Staff or Admin account that performed them. & 4.20 & 0.45 & Very Secure \\ \hline
+5 & \textit{Authenticity:} Users must sign in with a verified account (e-mail and password, or Google), and the server confirms each user's identity before granting access. & 4.60 & 0.55 & Highly Secure \\ \hline
+\multicolumn{2}{|r|}{\textbf{Overall Weighted Mean}} & \textbf{4.60} & \textbf{0.24} & \textbf{Highly Secure} \\ \hline
 \end{tabular}
 \end{table}
 
@@ -1250,9 +1268,9 @@ Security & -- & -- & 4.60 & 4.60 & Excellent \\ \hline
 \end{tabular}
 \end{table}
 
-The system obtained an overall weighted mean of 4.53, interpreted as \textit{Excellent}. All four quality characteristics fall within the highest range of the scale: Performance Efficiency and Security (4.60 each), Functional Suitability (4.53), and Usability (4.41). The 25 end users alone rated Functional Suitability at 4.51 and Usability at 4.35, both \textit{Excellent}, so the people who will use the system day to day agree with the IT experts' assessment.
+The system obtained an overall weighted mean of 4.53, interpreted as \textit{Excellent}. The standard deviations of all characteristics were below 1.00 for every group (Tables~\ref{tab:fs-part} to~\ref{tab:sec-it}), so the respondents largely agreed in their ratings. All four quality characteristics fall within the highest range of the scale: Performance Efficiency and Security (4.60 each), Functional Suitability (4.53), and Usability (4.41). The 25 end users alone rated Functional Suitability at 4.51 and Usability at 4.35, both \textit{Excellent}, so the people who will use the system day to day agree with the IT experts' assessment.
 
-The results also show where the system can still improve. Across the groups, the lowest-rated items were the location checking of geo-tagged photographs (4.30 from participants and 3.80 from MENRO personnel), accessibility for users with different levels of experience (4.15 from participants), learnability for MENRO personnel (4.00), and response time (4.20) and accountability (4.20) from the IT experts. These findings are addressed in the recommendations in Chapter 7.
+The results also show where the system can still improve. Across the groups, the lowest-rated items were the location checking of geo-tagged photographs (4.30 from all participants, 4.00 from the participants who submitted planting reports, and 3.80 from MENRO personnel), accessibility for users with different levels of experience (4.15 from participants), learnability for MENRO personnel (4.00), and response time (4.20) and accountability (4.20) from the IT experts. These findings are addressed in the recommendations in Chapter 7.
 
 \subsection{Comments and Suggestions of the Respondents}
 
@@ -1316,33 +1334,33 @@ Based on the findings, the limitations of the study, and the comments of the MEN
 \bibitem{tan2026} K. C. Tan, interview by the researchers, Municipal Environment and Natural Resources Office, Bulan, Sorsogon, Nov. 3, 2026.
 \bibitem{rosil2026} M. P. Rosil, interview by the researchers, Municipal Environment and Natural Resources Office, Bulan, Sorsogon, Nov. 3, 2026.
 \bibitem{ra10173} Republic of the Philippines, ``Republic Act No. 10173: Data Privacy Act of 2012,'' Aug. 15, 2012.
-\bibitem{treegrowing2024} ``Advances and shortfalls in applying best practices to global tree-growing efforts,'' \textit{Conservation Letters}, 2024, doi: 10.1111/conl.13002.
-\bibitem{peatswamp2022} ``Tree species that `live slow, die older' enhance tropical peat swamp restoration: Evidence from a systematic review,'' \textit{Journal of Applied Ecology}, 2022, doi: 10.1111/1365-2664.14232.
-\bibitem{carbon2021} ``Assessing the carbon capture potential of a reforestation project,'' \textit{Scientific Reports}, 2021, doi: 10.1038/s41598-021-99395-6.
+\bibitem{treegrowing2024} S. C. Schubert, K. E. Battaglia, C. N. Blebea, C. J. P. Seither, H. L. Wehr, and K. D. Holl, ``Advances and shortfalls in applying best practices to global tree-growing efforts,'' \textit{Conservation Letters}, vol. 17, no. 2, Art. no. e13002, 2024, doi: 10.1111/conl.13002.
+\bibitem{peatswamp2022} S. W. Smith \textit{et al.}, ``Tree species that `live slow, die older' enhance tropical peat swamp restoration: Evidence from a systematic review,'' \textit{Journal of Applied Ecology}, vol. 59, no. 8, pp. 1950--1966, 2022, doi: 10.1111/1365-2664.14232.
+\bibitem{carbon2021} D. Lefebvre \textit{et al.}, ``Assessing the carbon capture potential of a reforestation project,'' \textit{Scientific Reports}, vol. 11, Art. no. 19907, 2021, doi: 10.1038/s41598-021-99395-6.
 \bibitem{vandoorn2020} N. S. van Doorn, L. A. Roman, and E. G. McPherson, \textit{Urban Tree Monitoring: A Resource Guide}. USDA Forest Service, PSW-GTR-266, 2020, doi: 10.2737/psw-gtr-266.
 \bibitem{osman2022} A. Osman, K. Adu-Boahen, and B. Arko, ``Analysis of planting practices and post-planting stewardship intention of participants of Arbor Day,'' \textit{Restoration Ecology}, 2022, doi: 10.1111/rec.13838.
-\bibitem{peatnursery2023} ``Accounting for seedling performance from nursery to outplanting when reforesting degraded tropical peatlands,'' \textit{Restoration Ecology}, 2023, doi: 10.1111/rec.13984.
+\bibitem{peatnursery2023} M. E. Harrison \textit{et al.}, ``Accounting for seedling performance from nursery to outplanting when reforesting degraded tropical peatlands,'' \textit{Restoration Ecology}, vol. 31, no. 8, Art. no. e13984, 2023, doi: 10.1111/rec.13984.
 \bibitem{primavera2008} J. H. Primavera and J. M. A. Esteban, ``A review of mangrove rehabilitation in the Philippines: Successes, failures and future prospects,'' \textit{Wetlands Ecology and Management}, vol. 16, pp. 345--358, 2008, doi: 10.1007/s11273-008-9101-y.
 \bibitem{bongat} C. A. Bongat, ``Livelihood impact evaluation of maintenance and monitoring of mangrove reforestation initiatives along Sorsogon Bay,'' \textit{International Journal of Multidisciplinary: Applied Business and Education Research}, 2025, doi: 10.11594/ijmaber.06.08.21.
 \bibitem{gallardo2023} J. L. Gallardo-Salazar, C. S\'aenz-Romero, and R. A. Lindig-Cisneros, ``Evaluation of forestry component survival in plots of the program `Sembrando Vida' using drones,'' \textit{Forests}, vol. 14, no. 11, Art. no. 2117, 2023, doi: 10.3390/f14112117.
 \bibitem{amoah2023} E. I. Amoah, P. McCloskey, and R. S. Ouedraogo, ``A low-cost, AI-powered measurement verification and reporting system for growing trees with smallholder farmers,'' bioRxiv preprint, 2023, doi: 10.1101/2023.11.29.569237.
-\bibitem{wildfire2021} ``Android mobile application for wildfire reporting and monitoring,'' \textit{Bulletin of Electrical Engineering and Informatics}, 2021, doi: 10.11591/eei.v10i6.3256.
-\bibitem{peatfire2021} ``Peatland fire geotagging photo for investigation tool using smartphone,'' \textit{International Journal of Technology}, 2021, doi: 10.14716/ijtech.v12i2.4348.
-\bibitem{globe2021} ``GLOBE Observer and the GO on a Trail data challenge,'' \textit{Frontiers in Climate}, 2021, doi: 10.3389/fclim.2021.620497.
-\bibitem{bolivia2024} ``Citizen science for environmental monitoring in the eastern region of Bolivia,'' \textit{Sustainability}, vol. 16, no. 6, Art. no. 2333, 2024, doi: 10.3390/su16062333.
+\bibitem{wildfire2021} R. Teguh, F. F. Adji, B. Benius, and M. N. Aulia, ``Android mobile application for wildfire reporting and monitoring,'' \textit{Bulletin of Electrical Engineering and Informatics}, vol. 10, no. 6, pp. 3412--3421, 2021, doi: 10.11591/eei.v10i6.3256.
+\bibitem{peatfire2021} R. Teguh, A. Lestari, B. J. Louhenapessy, H. Hayasaka, and R. E. Wibowo, ``Peatland fire geotagging photo for investigation tool using smartphone,'' \textit{International Journal of Technology}, vol. 12, no. 2, pp. 422--432, 2021, doi: 10.14716/ijtech.v12i2.4348.
+\bibitem{globe2021} H. A. Kohl \textit{et al.}, ``GLOBE Observer and the GO on a Trail data challenge: A citizen science approach to generating a global land cover land use reference dataset,'' \textit{Frontiers in Climate}, vol. 3, Art. no. 620497, 2021, doi: 10.3389/fclim.2021.620497.
+\bibitem{bolivia2024} O. Maillard, G. Michme, H. Azurduy, and R. Vides-Almonacid, ``Citizen science for environmental monitoring in the eastern region of Bolivia,'' \textit{Sustainability}, vol. 16, no. 6, Art. no. 2333, 2024, doi: 10.3390/su16062333.
 \bibitem{huang2022} J. Huang, Y. Guo, X. Li, N. Zhang, J. Jiang, and G. Wang, ``Evaluation of positioning accuracy of smartphones under different canopy openness,'' \textit{Forests}, vol. 13, no. 10, Art. no. 1591, 2022, doi: 10.3390/f13101591.
-\bibitem{gnss2022} ``Evaluation of static autonomous GNSS positioning accuracy using single-, dual-, and tri-frequency smartphones in forest canopy environments,'' \textit{Sensors}, vol. 22, no. 3, Art. no. 1289, 2022, doi: 10.3390/s22031289.
-\bibitem{ngpsar2024} ``Development of methodology for monitoring and assessing the National Greening Program using optical and SAR data,'' \textit{ISPRS Archives}, 2024, doi: 10.5194/isprs-archives-xlviii-4-w8-2023-175-2024.
-\bibitem{luzon2020} ``Reforestation and deforestation in Northern Luzon, Philippines: Critical issues as observed from space,'' \textit{Forests}, vol. 11, no. 10, Art. no. 1071, 2020, doi: 10.3390/f11101071.
-\bibitem{ncr2024} ``Tree planting prioritization in National Capital Region, Philippines using remote sensing, AHP and GIS,'' \textit{ISPRS Archives}, 2024, doi: 10.5194/isprs-archives-xlviii-4-w8-2023-121-2024.
-\bibitem{batam2023} ``Optimizing the waste bank mapping management information system in Batam City,'' \textit{Journal of Applied Geospatial Information}, 2023, doi: 10.30871/jagi.v7i2.4628.
-\bibitem{pringsewu2021} ``Application design for identification of car garbage prone points for Pringsewu regional government cleanliness based on mobile web,'' \textit{International Journal of Information Technology and Computer Engineering}, 2021, doi: 10.55529/ijitc.11.22.36.
-\bibitem{fisheries2026} ``Spatially enabled e-governance for inclusive fishermen empowerment through Web-GIS and socioeconomic data integration,'' Research Square preprint, 2026, doi: 10.21203/rs.3.rs-11184001/v1.
-\bibitem{erp2020} ``An ISO 25010 based quality model for ERP systems,'' \textit{Advances in Science, Technology and Engineering Systems Journal}, 2020, doi: 10.25046/aj050272.
-\bibitem{newsportal2022} ``News portal website measurement analysis using ISO/IEC 25010 and McCall methods,'' \textit{Journal of Applied Engineering and Technological Science}, 2022, doi: 10.37385/jaets.v4i1.1094.
-\bibitem{psgbalita2023} ``The impact of integrating the ISO/IEC 25010 standard into the `PSG Balita' on the quality of the toddler nutritional status report data,'' \textit{Action: Aceh Nutrition Journal}, 2023, doi: 10.30867/action.v8i4.754.
-\bibitem{wallet2026} ``Evaluating software quality in cryptocurrency wallet applications using the ISO/IEC 25010:2011 quality model,'' \textit{Systems}, 2026, doi: 10.3390/systems14091078.
-\bibitem{greenhit2025} ``Green-HIT: A holistic IoT system for forest monitoring and management,'' \textit{IOP Conference Series: Earth and Environmental Science}, 2025, doi: 10.1088/1755-1315/1558/1/012060.
+\bibitem{gnss2022} T. Purf\"{u}rst, ``Evaluation of static autonomous GNSS positioning accuracy using single-, dual-, and tri-frequency smartphones in forest canopy environments,'' \textit{Sensors}, vol. 22, no. 3, Art. no. 1289, 2022, doi: 10.3390/s22031289.
+\bibitem{ngpsar2024} R. R. Diwa \textit{et al.}, ``Development of methodology for monitoring and assessing the National Greening Program using optical and SAR data,'' \textit{Int. Arch. Photogramm. Remote Sens. Spatial Inf. Sci.}, vol. XLVIII-4/W8-2023, pp. 175--181, 2024, doi: 10.5194/isprs-archives-XLVIII-4-W8-2023-175-2024.
+\bibitem{luzon2020} G. J. Perez, J. C. Comiso, L. V. Aragones, H. C. Merida, and P. S. Ong, ``Reforestation and deforestation in Northern Luzon, Philippines: Critical issues as observed from space,'' \textit{Forests}, vol. 11, no. 10, Art. no. 1071, 2020, doi: 10.3390/f11101071.
+\bibitem{ncr2024} J. Casisirano, M. Tuminting, R. V. Ramos, and J. M. Medina, ``Tree planting prioritization in National Capital Region, Philippines using remote sensing, analytic hierarchy process and GIS,'' \textit{Int. Arch. Photogramm. Remote Sens. Spatial Inf. Sci.}, vol. XLVIII-4/W8-2023, pp. 121--127, 2024, doi: 10.5194/isprs-archives-XLVIII-4-W8-2023-121-2024.
+\bibitem{batam2023} F. Hidayat and N. B. Nugraha, ``Optimizing the waste bank mapping management information system in Batam City,'' \textit{Journal of Applied Geospatial Information}, vol. 7, no. 2, pp. 1080--1085, 2023, doi: 10.30871/jagi.v7i2.4628.
+\bibitem{pringsewu2021} M. Muslihudin, R. Purnama, and U. Lestari, ``Application design for identification of car garbage prone points for Pringsewu regional government cleanliness based on mobile web,'' \textit{International Journal of Information Technology and Computer Engineering}, no. 11, pp. 22--36, 2021, doi: 10.55529/ijitc.11.22.36.
+\bibitem{fisheries2026} D. Aisyah \textit{et al.}, ``Spatially enabled e-governance for inclusive fishermen empowerment through Web-GIS and socioeconomic data integration,'' Research Square preprint, 2026, doi: 10.21203/rs.3.rs-11184001/v1.
+\bibitem{erp2020} E. Peters and G. K. Aggrey, ``An ISO 25010 based quality model for ERP systems,'' \textit{Advances in Science, Technology and Engineering Systems Journal}, vol. 5, no. 2, pp. 578--583, 2020, doi: 10.25046/aj050272.
+\bibitem{newsportal2022} S. Budi, W. Gata, M. Noor, S. Pangabean, and C. S. Rahayu, ``News portal website measurement analysis using ISO/IEC 25010 and McCall methods,'' \textit{Journal of Applied Engineering and Technological Science}, vol. 4, no. 1, pp. 273--285, 2022, doi: 10.37385/jaets.v4i1.1094.
+\bibitem{psgbalita2023} A. H. Al Rahmad, J. Junaidi, N. S. Muliyani, and E. Emilda, ``The impact of integrating the ISO/IEC 25010 standard into the `PSG Balita' on the quality of the toddler nutritional status report data,'' \textit{AcTion: Aceh Nutrition Journal}, vol. 8, no. 4, pp. 653--662, 2023, doi: 10.30867/action.v8i4.754.
+\bibitem{wallet2026} H. S. Jung and H. Lee, ``Evaluating software quality in cryptocurrency wallet applications: A user-centered approach using ISO/IEC 25010:2011 quality model,'' \textit{Systems}, vol. 14, no. 9, Art. no. 1078, 2026, doi: 10.3390/systems14091078.
+\bibitem{greenhit2025} A. Pamboris, I. Iasonos, N. Kyriakou, M. Prodromou, P. Cheng, and A. Konstantinidis, ``Green-HIT: A holistic IoT system for forest monitoring and management,'' \textit{IOP Conference Series: Earth and Environmental Science}, vol. 1558, no. 1, Art. no. 012060, 2025, doi: 10.1088/1755-1315/1558/1/012060.
 \bibitem{santillan2023} J. Santillan, ``Satellite remote sensing and geographic information system technologies for industrial tree plantation mapping and monitoring: A way forward for the sustainable development of the Philippine ITP industry,'' 2023. [Online]. Available: \url{https://zenodo.org/records/13736010}
 \bibitem{leaflet} Leaflet, ``Leaflet: An open-source JavaScript library for interactive maps.'' [Online]. Available: \url{https://leafletjs.com/}
 \bibitem{osm} OpenStreetMap Foundation, ``Copyright and license.'' [Online]. Available: \url{https://www.openstreetmap.org/copyright}
