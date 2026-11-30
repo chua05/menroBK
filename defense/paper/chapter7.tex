@@ -1,6 +1,5 @@
 % =====================================================================
 % CHAPTER 7 - CONCLUSION AND RECOMMENDATION
-% Conclusion 4 needs the actual evaluation results from Chapter 6.
 % =====================================================================
 
 \section{Conclusion and Recommendation}
@@ -15,12 +14,12 @@ Based on the findings of the study, the Web-Based Geo-Tagged Reforestation Monit
   \item The baseline assessment of MENRO Bulan showed that seedling requests and releases were recorded on paper, planting sites had no recorded coordinates, sites were visited only every six months to a year, survival was computed per requester without a standard method, and proof of planting was not required. These findings defined the requirements and the modules of the system.
   \item The system design translated these requirements into a three-layer web architecture with role-based access for the Administrator, Staff, and Participants, together with data flow, use case, activity, and entity-relationship models that guided the development and match the implemented system.
   \item The developed system integrates the six planned modules. Seedling requests, approvals, and releases are now processed online with automatic stock deduction; planting reports are supported by geo-tagged evidence that is checked automatically for location, time, and duplication before MENRO review; survival is monitored for two years after planting through reviewed and approved observations; and dashboards, maps, PDF reports, an event calendar, and notifications support MENRO's planning and coordination.
-  \item The evaluation based on ISO/IEC 25010 showed that the system is [TO FILL: interpretation] with weighted means of [TO FILL] for Functional Suitability, [TO FILL] for Usability, [TO FILL] for Performance Efficiency, and [TO FILL] for Security, and an overall weighted mean of [TO FILL], interpreted as [TO FILL].
+  \item The evaluation based on ISO/IEC 25010, answered by 25 end users (the MENRO Administrator, four MENRO Staff, and 20 participants) and five IT experts, showed that the system is of excellent quality, with weighted means of 4.53 for Functional Suitability, 4.41 for Usability, 4.60 for Performance Efficiency, and 4.60 for Security, and an overall weighted mean of 4.53, interpreted as \textit{Excellent}. The lowest-rated aspects were the location checking of geo-tagged photographs, accessibility for less experienced users, learnability for MENRO personnel, response time, and the traceability of actions per account.
 \end{enumerate}
 
 \subsection{Recommendation}
 
-Based on the findings, the limitations of the study, and the suggestions of [TO FILL: panelists, adviser, and MENRO personnel], the following are recommended for the further development of the system:
+Based on the findings, the limitations of the study, and the comments of the MENRO personnel, participants, and IT experts who evaluated the system, the following are recommended for the further development of the system:
 
 \begin{enumerate}
   \item Activate the permanent-sample monitoring that is already built into the system (verified planting cohorts, sampling plans approved by the Administrator, and visits to individually registered sample trees) once MENRO approves the sampling plan and monitoring schedule, so that survival estimates are supported by individually tracked sample trees.
@@ -30,5 +29,8 @@ Based on the findings, the limitations of the study, and the suggestions of [TO 
   \item Explore image recognition to help confirm that a photograph shows planted seedlings, and satellite or drone imagery to support the monitoring of large planting sites.
   \item Work with the LGU on an ordinance or policy that requires planting reports and monitoring from requesters, so that the system's records cover all released seedlings.
   \item Extend the analytics with species-level survival trends and comparisons between barangays to support MENRO's choice of species and sites.
-  \item [TO FILL: add recommendations given by the panelists during the defense.]
+  \item Improve the location checking of geo-tagged photographs, which received the lowest functional ratings from participants and MENRO personnel, by showing the reported GPS accuracy of each photograph and guiding users to wait for a better location fix before capturing evidence.
+  \item Add a Filipino-language option, clearer guidance when no planting site is registered in the selected barangay, and the reuse of previously entered places and groups, as suggested by the participants, to make the system easier for residents with less experience.
+  \item Conduct a hands-on orientation for MENRO personnel and provide an illustrated user manual, since learnability received the lowest usability rating from MENRO personnel.
+  \item Add a consolidated audit view that lists all actions performed by each Staff and Administrator account, and reduce response delays, for example by keeping the backend server active, to address the lowest-rated items of the IT experts on accountability and time behaviour.
 \end{enumerate}
