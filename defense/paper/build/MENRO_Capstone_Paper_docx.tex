@@ -7,8 +7,10 @@
 \usepackage{lmodern}
 \usepackage{setspace}
 \usepackage{graphicx}
+\usepackage{amssymb}
 \usepackage{float}
 \usepackage{array}
+\usepackage{longtable}
 \usepackage{caption}
 \usepackage{enumitem}
 \usepackage{chngcntr}
@@ -16,6 +18,7 @@
 \usepackage{url}
 \usepackage{etoolbox}
 \AtBeginEnvironment{tabular}{\setstretch{1.1}\small}
+\AtBeginEnvironment{longtable}{\setstretch{1.1}\small}
 
 \setstretch{1.5}
 \setlength{\parindent}{2em}
@@ -1059,7 +1062,7 @@ IT Experts & 5 & All four characteristics \\ \hline
 \end{tabular}
 \end{table}
 
-End users evaluated the system on the two characteristics they can judge from their own use of it, Functional Suitability and Usability. The IT experts evaluated all four characteristics, including Performance Efficiency and Security, which require technical knowledge to assess. Each group used a questionnaire whose items were worded for its own role. The participants answered an online form after registering and signing in to the system with their Google accounts, and the MENRO personnel and IT experts answered printed forms after using the system. All items were rated on the five-point Likert scale in Table~4.5. The responses were analyzed using the weighted mean (WM), interpreted using the scales in Tables~5.2 to~5.5, and the standard deviation (SD), which shows how closely the respondents agreed: an SD below 1.00 means that most ratings were within one point of the mean. The SD of an item is computed from the individual ratings, and the SD of a characteristic is computed from each respondent's mean rating for that characteristic.
+End users evaluated the system on the two characteristics they can judge from their own use of it, Functional Suitability and Usability. The IT experts evaluated all four characteristics, including Performance Efficiency and Security, which require technical knowledge to assess. Each group used a questionnaire whose items were worded for its own role; the three questionnaires are reproduced in Appendix A. The participants answered an online form after registering and signing in to the system with their Google accounts, and the MENRO personnel and IT experts answered printed forms after using the system. All items were rated on the five-point Likert scale in Table~4.5. The responses were analyzed using the weighted mean (WM), interpreted using the scales in Tables~5.2 to~5.5, and the standard deviation (SD), which shows how closely the respondents agreed: an SD below 1.00 means that most ratings were within one point of the mean. The SD of an item is computed from the individual ratings, and the SD of a characteristic is computed from each respondent's mean rating for that characteristic.
 
 Table~6.2 summarizes the profile of the 18 participant respondents.
 
@@ -1442,8 +1445,136 @@ Based on the findings, the limitations of the study, and the comments of the MEN
 \clearpage
 \appendix
 \renewcommand{\thesection}{\Alph{section}}
-\section*{Appendix A: Evaluation Form}
-[TO FILL: ISO/IEC 25010 questionnaire used in Chapter 6.]
+\section*{Appendix A: Evaluation Forms}
+
+The system was evaluated with three questionnaires based on the ISO/IEC 25010 software product quality model, one for each group of respondents. Each item is rated on the five-point scale below. The results are presented in Chapter 6.
+
+\begin{table}[H]
+\centering
+\caption*{Rating Guide}
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{|c|l|l|l|l|}
+\hline
+\textbf{Rating} & \textbf{Functional Suitability} & \textbf{Usability} & \textbf{Performance Efficiency} & \textbf{Security} \\ \hline
+5 & Highly functional & Highly usable & Highly efficient & Highly secured \\ \hline
+4 & Very functional & Very usable & Very efficient & Very secured \\ \hline
+3 & Functional & Usable & Efficient & Secured \\ \hline
+2 & Slightly functional & Slightly usable & Slightly efficient & Slightly secured \\ \hline
+1 & Not functional & Not usable & Not efficient & Not secured \\ \hline
+\end{tabular}
+\end{table}
+
+\subsection*{A.1 Evaluation Form for Participants (Requesters)}
+
+This form was answered online by participants after they registered and signed in to the system with their Google accounts.
+
+\textit{Consent.} Do you agree to participate in this evaluation? \quad $\square$ I agree to participate in this evaluation
+
+\textit{Proof of registration and login.} Upload a screenshot of the MENRO Bulan Reforestation Monitoring System screen you see after successfully registering and logging in using your Google account. Do not include your password or other sensitive personal information.
+
+\textit{Profile of the respondent.}
+\begin{enumerate}[label=\arabic*.]
+  \item Name of respondent (optional): \rule{0.45\textwidth}{0.4pt}
+  \item Which best describes you as a Participant? \quad $\square$ Individual / Resident \quad $\square$ School or Student Organization \quad $\square$ Barangay / LGU Unit \quad $\square$ Private Company or Organization; Civic
+  \item Address: \rule{0.6\textwidth}{0.4pt}
+  \item How many seedling requests have you submitted in the system? \rule{0.15\textwidth}{0.4pt}
+  \item Which parts of the system have you used? \quad $\square$ Registration and login \quad $\square$ Submitting a seedling request \quad $\square$ Tracking request status and notifications \quad $\square$ Receiving released seedlings \quad $\square$ Submitting a geo-tagged planting report
+  \item What device do you mainly use to access the system? \quad $\square$ Mobile phone \quad $\square$ Laptop or desktop
+\end{enumerate}
+
+\begin{longtable}{|c|>{\raggedright\arraybackslash}p{0.72\textwidth}|c|}
+\caption*{Participant Questionnaire}\\
+\hline
+\textbf{No.} & \textbf{Indicator} & \textbf{Rating} \\ \hline
+\multicolumn{3}{|>{\raggedright\arraybackslash}p{0.88\textwidth}|}{\textit{1.0 Functional Suitability: the degree to which the system provides the functions Participants need to request, receive, and report on seedlings}} \\ \hline
+1.1 & The system provides all the functions I need as a Participant: creating an account, requesting seedlings, tracking my request, and submitting a planting report. & \\ \hline
+1.2 & The seedling request form correctly saves the seedlings, quantities, purpose, planting site, and request letter I submit. & \\ \hline
+1.3 & My request status (such as Pending, Approved, Returned for Correction, Released) and notifications are accurate and updated on time. & \\ \hline
+1.4 & The released seedlings and quantities shown in the system match what I actually received from MENRO. & \\ \hline
+1.5 & The planting report correctly records my geo-tagged photos and location, and confirms that the photos were taken at the planting site. & \\ \hline
+\multicolumn{3}{|>{\raggedright\arraybackslash}p{0.88\textwidth}|}{\textit{2.0 Usability: the degree to which Participants can use the system effectively, efficiently, and with satisfaction}} \\ \hline
+2.1 & I can easily find where to request seedlings, check my request status, and submit a planting report. & \\ \hline
+2.2 & I can submit a seedling request and a planting report in a few simple steps. & \\ \hline
+2.3 & I learned to use the system with little or no help from MENRO staff. & \\ \hline
+2.4 & The system shows clear messages that help me avoid and correct mistakes, such as missing information, a quantity above the available stock, or a photo taken outside the planting site. & \\ \hline
+2.5 & The screens, colors, and text are pleasant to look at and easy to read on my phone or computer. & \\ \hline
+2.6 & Participants of different ages, abilities, and levels of phone or computer experience can use the system. & \\ \hline
+\end{longtable}
+
+\textit{Open-ended questions.}
+\begin{enumerate}[label=\arabic*.]
+  \item What did you like most about using the system as a Participant?
+  \item What problems did you encounter when requesting seedlings or submitting a planting report?
+  \item What features or improvements would you recommend?
+\end{enumerate}
+
+\subsection*{A.2 Evaluation Form for MENRO Personnel (Administrator and Staff)}
+
+This printed form was answered by the MENRO Administrator and MENRO Staff after using the system.
+
+\noindent Name of respondent: \rule{0.5\textwidth}{0.4pt}\\
+Category: \quad $\square$ MENRO Admin \quad $\square$ MENRO Staff \quad $\square$ Participant (Requester)
+
+\begin{longtable}{|c|>{\raggedright\arraybackslash}p{0.72\textwidth}|c|}
+\caption*{MENRO Personnel Questionnaire}\\
+\hline
+\textbf{No.} & \textbf{Indicator} & \textbf{Rating} \\ \hline
+\multicolumn{3}{|>{\raggedright\arraybackslash}p{0.88\textwidth}|}{\textit{1.0 Functional Suitability}} \\ \hline
+1.1 & The system provides all the functions needed to manage seedling inventory, requests, approval, release, and planting reports. & \\ \hline
+1.2 & The request, approval, and release steps work in the correct order and update the seedling inventory correctly. & \\ \hline
+1.3 & The photo checking correctly identifies photos taken within the planting site and flags doubtful or duplicate photos. & \\ \hline
+1.4 & The tree survival monitoring and the survival rate computation give correct and clear results. & \\ \hline
+1.5 & The analytics, reports, and event scheduling functions help MENRO staff accomplish their tasks. & \\ \hline
+\multicolumn{3}{|>{\raggedright\arraybackslash}p{0.88\textwidth}|}{\textit{2.0 Usability}} \\ \hline
+2.1 & Users can easily recognize which features are available and what each one does. & \\ \hline
+2.2 & Users can complete common tasks, such as requesting seedlings, submitting a planting report, and recording monitoring, in a few simple steps. & \\ \hline
+2.3 & Users can learn to use the main functions with little or no outside help. & \\ \hline
+2.4 & The system shows clear messages that help users avoid and correct mistakes, such as missing information or an invalid photo. & \\ \hline
+2.5 & The screens, colors, and text are pleasant to look at and easy to read. & \\ \hline
+2.6 & The system can be used by people with different levels of computer or phone experience, ages, and abilities. & \\ \hline
+\end{longtable}
+
+\noindent Feedback and recommendation: \rule{0.6\textwidth}{0.4pt}\\[6pt]
+Respondent's signature: \rule{0.28\textwidth}{0.4pt} \quad Date of evaluation: \rule{0.16\textwidth}{0.4pt}
+
+\subsection*{A.3 Evaluation Form for IT Experts}
+
+This printed form was answered by the IT experts after using the system.
+
+\noindent Name of respondent: \rule{0.5\textwidth}{0.4pt}\\
+Category: \quad $\square$ IT Expert
+
+\begin{longtable}{|c|>{\raggedright\arraybackslash}p{0.72\textwidth}|c|}
+\caption*{IT Expert Questionnaire}\\
+\hline
+\textbf{No.} & \textbf{Indicator} & \textbf{Rating} \\ \hline
+\multicolumn{3}{|>{\raggedright\arraybackslash}p{0.88\textwidth}|}{\textit{1.0 Functional Suitability}} \\ \hline
+1.1 & Functional Completeness: The system provides all six modules and the functions MENRO needs, from seedling requests and inventory to planting verification, survival monitoring, analytics, reports, and event scheduling. & \\ \hline
+1.2 & Functional Correctness: Seedling request approvals, inventory and distribution quantities, verified planting counts, survival rates, and report figures produced by the system are accurate. & \\ \hline
+1.3 & Functional Appropriateness: Functions such as geo-tagged photo verification and the tree monitoring workflow help MENRO personnel complete their tasks with only the necessary steps. & \\ \hline
+\multicolumn{3}{|>{\raggedright\arraybackslash}p{0.88\textwidth}|}{\textit{2.0 Usability}} \\ \hline
+2.1 & Appropriateness Recognizability: Users can easily recognize which modules and features are available and what each one is for. & \\ \hline
+2.2 & Learnability: Users can learn the main forms and workflows, such as requesting seedlings and submitting planting reports, with little or no outside help. & \\ \hline
+2.3 & Operability: Navigation menus, buttons, forms, filters, and tables are easy to operate and control. & \\ \hline
+2.4 & User Error Protection: Required-field validation, clear error messages, and confirmation prompts prevent invalid submissions and help users correct mistakes. & \\ \hline
+2.5 & User Interface Aesthetics: Screens use consistent colors, fonts, icons, and layouts that are pleasant to look at and easy to read. & \\ \hline
+2.6 & Accessibility: The system remains usable on desktop, tablet, and mobile screens, with readable labels and controls that can be operated with a keyboard. & \\ \hline
+\multicolumn{3}{|>{\raggedright\arraybackslash}p{0.88\textwidth}|}{\textit{3.0 Performance Efficiency}} \\ \hline
+3.1 & Time Behaviour: Pages, record lists, form submissions, analytics charts, and generated reports load and respond within a reasonable time. & \\ \hline
+3.2 & Resource Utilization: The system uses network data, server, database, and storage resources reasonably, including when planting photos and documents are uploaded. & \\ \hline
+3.3 & Capacity: The system keeps working properly as the number of users, requests, planting records, photos, and simultaneous operations increases. & \\ \hline
+\multicolumn{3}{|>{\raggedright\arraybackslash}p{0.88\textwidth}|}{\textit{4.0 Security}} \\ \hline
+4.1 & Confidentiality: Requester details, planting evidence photos, and restricted records can be viewed only by authorized users according to their role. & \\ \hline
+4.2 & Integrity: Users cannot change requests, inventory, planting reports, or monitoring records beyond what their role allows, and the server rejects invalid data. & \\ \hline
+4.3 & Non-repudiation: Submissions, approvals, returns, and verification decisions are recorded with dates so that they can be proven to have taken place. & \\ \hline
+4.4 & Accountability: Actions such as request approvals, seedling releases, and report reviews can be traced to the Staff or Admin account that performed them. & \\ \hline
+4.5 & Authenticity: Users must sign in with a verified account (e-mail and password, or Google), and the server confirms each user's identity before granting access. & \\ \hline
+\end{longtable}
+
+\noindent Feedback and recommendation: \rule{0.6\textwidth}{0.4pt}\\[6pt]
+Respondent's signature: \rule{0.28\textwidth}{0.4pt} \quad Date of evaluation: \rule{0.16\textwidth}{0.4pt}
+
+\clearpage
 \section*{Appendix B: Letter to Adviser}
 [TO FILL]
 \section*{Appendix C: Letter to Client}
