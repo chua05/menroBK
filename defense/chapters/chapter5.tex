@@ -1,0 +1,299 @@
+\providecommand{\screenshot}[1]{\IfFileExists{figures/screens/#1.jpg}{\includegraphics[width=\textwidth]{figures/screens/#1.jpg}}{\fbox{\parbox[c][2.2in][c]{0.85\textwidth}{\centering\small [Screenshot to be inserted: figures/screens/#1.jpg]}}}}
+% =====================================================================
+% CHAPTER 5 - SYSTEM IMPLEMENTATION AND DEVELOPMENT
+% Screenshots in figures/screens/ were captured from the running system with
+% fictional demo accounts. [TO FILL: ...] needs group input.
+% =====================================================================
+
+\section{System Implementation and Development}
+
+This chapter discusses the development of the system following the phases of the Rapid Application Development (RAD) model, the testing that was carried out, the evaluation instrument, the features of the developed system, the challenges encountered, and the plan for implementing the system at MENRO.
+
+\subsection{Development and Testing}
+
+The development of the Web-Based Geo-Tagged Reforestation Monitoring System followed the four phases of the RAD model. The activities and results of each phase are discussed below.
+
+\textbf{Phase 1. Requirements Planning.} Requirements planning is the phase in which the scope, needs, and objectives of the project are identified. In this project, the proponents coordinated with MENRO Bulan after the approval of the capstone title and interviewed MENRO personnel about how seedling requests, releases, planting activities, and monitoring were handled~\cite{tan2026,rosil2026}. The interviews showed that requests and releases were recorded in paper forms and logbooks, planting sites had no recorded coordinates, sites were visited only every six months to a year, and requesters were not required to submit proof of planting. From these findings, the proponents defined the six modules of the system and the three user roles, and completed Chapters 1 to 3 of the manuscript.
+
+\textbf{Phase 2. User Design.} User design is the phase in which prototypes are built and refined with the users. The proponents prepared the wireframes in Figma and the UML and data flow diagrams, then built the first working prototype of the authentication, seedling inventory, and seedling request screens. The prototype was presented to MENRO, and its feedback led to changes in the request form (sector-specific requester details, request letter, and valid identification), the review and approval steps, and the planting site selection. A second iteration added planting events, planting reports with photo evidence, and the event calendar, which were again reviewed with MENRO before the design was finalized.
+
+\textbf{Phase 3. Construction.} Construction is the phase in which the approved design is turned into the working system. The frontend (React, Vite, Tailwind CSS, Leaflet, Recharts) and the backend (Node.js, Express, Firebase Admin SDK) were developed in parallel in separate Git repositories. The modules were built and refined incrementally: authentication and role-based access; seedling inventory, requests, and automatic stock deduction with distribution records; planting sites with barangay boundaries and planting events with guest attendance registration; planting reports with automated geo-tagged verification and the secure in-app camera; survival monitoring recorded by Staff with Staff review and Administrator approval; Historical Planting Records; walk-in requests; and the analytics dashboard, map visualization, and PDF reports. Each change was tested before it was merged. As of [TO FILL: date of final test run], the backend has 1,357 automated tests in 120 test files, and all 1,357 pass. Additional test cases were documented and executed with recorded actual results; samples are shown in Table~\ref{tab:testcases}.
+
+\begin{table}[H]
+\centering
+\caption{Sample Test Cases and Results}
+\label{tab:testcases}
+\begin{tabular}{|p{0.13\textwidth}|p{0.42\textwidth}|p{0.13\textwidth}|p{0.18\textwidth}|}
+\hline
+\textbf{Test Case} & \textbf{Objective} & \textbf{Type} & \textbf{Result} \\ \hline
+TC-SYS-001 & Frontend production build completes successfully & System & Passed \\ \hline
+TC-AUTH-003 & Profile uses the authenticated user's UID only & Integration & Passed \\ \hline
+TC-AUTH-004 & Participant can open only their own planting report & Integration & Passed \\ \hline
+TC-AUTH-007 & Rejected report records the reason and the authenticated reviewer & Integration & Passed \\ \hline
+TC-SEC-008 & Guest invitation is limited to its owner and event & Integration & Passed \\ \hline
+TC-SEC-009 & Photo without GPS metadata is rejected & Integration & Passed \\ \hline
+TC-SEC-010 & Client-supplied coordinates cannot replace missing photo GPS & Integration & Passed \\ \hline
+TC-SEC-011 & Invalid image bytes are rejected & Unit & Passed \\ \hline
+TC-SEC-013 & Photo location is checked against the registered site boundary & Unit & Passed \\ \hline
+TC-DATA-014 & Invalid seedling release leaves inventory and request unchanged & Integration & Passed \\ \hline
+TC-DATA-015 & Request with a site in another barangay is rejected & Integration & Passed \\ \hline
+\end{tabular}
+\end{table}
+
+\textbf{Phase 4. Cutover.} Cutover is the phase in which the system is deployed, evaluated, and turned over. The frontend was deployed on Vercel and the backend on Render, both connected to the Firebase project. [TO FILL: describe what has been completed at the time of the defense: user acceptance testing with MENRO, the survey evaluation, final revisions, and turnover.]
+
+The evaluation instrument used to measure the quality of the system is a questionnaire based on the ISO/IEC 25010 software product quality model, covering Functional Suitability, Usability, Performance Efficiency, and Security. Each item is rated on a five-point Likert scale, and the weighted mean of each characteristic is interpreted using the scales in Tables~\ref{tab:scale-fs} to~\ref{tab:scale-sec}, where a rating of 5 represents the highest level of quality and 1 the lowest.
+
+\begin{table}[H]
+\centering
+\caption{Software Quality for Functional Suitability}
+\label{tab:scale-fs}
+\begin{tabular}{|c|c|l|}
+\hline
+\textbf{Rating} & \textbf{Mean Range} & \textbf{Verbal Interpretation} \\ \hline
+5 & 4.21 -- 5.00 & Highly Functional \\ \hline
+4 & 3.41 -- 4.20 & Very Functional \\ \hline
+3 & 2.61 -- 3.40 & Functional \\ \hline
+2 & 1.81 -- 2.60 & Slightly Functional \\ \hline
+1 & 1.00 -- 1.80 & Not Functional \\ \hline
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:scale-fs} presents the mean ranges and verbal interpretations used to evaluate the functional suitability of the system, from \textit{Not Functional} to \textit{Highly Functional}. A higher mean indicates that the system provides the functions MENRO needs more completely and correctly.
+
+\begin{table}[H]
+\centering
+\caption{Software Quality for Usability}
+\label{tab:scale-us}
+\begin{tabular}{|c|c|l|}
+\hline
+\textbf{Rating} & \textbf{Mean Range} & \textbf{Verbal Interpretation} \\ \hline
+5 & 4.21 -- 5.00 & Highly Usable \\ \hline
+4 & 3.41 -- 4.20 & Very Usable \\ \hline
+3 & 2.61 -- 3.40 & Usable \\ \hline
+2 & 1.81 -- 2.60 & Slightly Usable \\ \hline
+1 & 1.00 -- 1.80 & Not Usable \\ \hline
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:scale-us} presents the scale for usability, which refers to how easily and effectively users can learn and operate the system. A higher mean indicates that users found the interface easier to learn, operate, and recover from errors.
+
+\begin{table}[H]
+\centering
+\caption{Software Quality for Performance Efficiency}
+\label{tab:scale-pe}
+\begin{tabular}{|c|c|l|}
+\hline
+\textbf{Rating} & \textbf{Mean Range} & \textbf{Verbal Interpretation} \\ \hline
+5 & 4.21 -- 5.00 & Highly Efficient \\ \hline
+4 & 3.41 -- 4.20 & Very Efficient \\ \hline
+3 & 2.61 -- 3.40 & Efficient \\ \hline
+2 & 1.81 -- 2.60 & Slightly Efficient \\ \hline
+1 & 1.00 -- 1.80 & Not Efficient \\ \hline
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:scale-pe} presents the scale for performance efficiency, which refers to how well the system responds and uses resources under normal conditions. A higher mean indicates faster and more stable responses.
+
+\begin{table}[H]
+\centering
+\caption{Software Quality for Security}
+\label{tab:scale-sec}
+\begin{tabular}{|c|c|l|}
+\hline
+\textbf{Rating} & \textbf{Mean Range} & \textbf{Verbal Interpretation} \\ \hline
+5 & 4.21 -- 5.00 & Highly Secure \\ \hline
+4 & 3.41 -- 4.20 & Very Secure \\ \hline
+3 & 2.61 -- 3.40 & Secure \\ \hline
+2 & 1.81 -- 2.60 & Slightly Secure \\ \hline
+1 & 1.00 -- 1.80 & Not Secure \\ \hline
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:scale-sec} presents the scale for security, which refers to how well the system protects records and evidence from unauthorized access and falsification. A higher mean indicates that users trust the access controls and verification of the system.
+
+\subsection{Features and Functionalities}
+
+This section presents the developed system and its interfaces for each user. The screenshots were taken from the working system using demonstration accounts and sample records; all names shown are fictional.
+
+\subsubsection{Common Interfaces}
+
+\begin{figure}[H]
+  \centering
+  \screenshot{landing-login}
+  \caption{Landing Page and Sign-In Page}
+  \label{fig:scr-login}
+\end{figure}
+
+Figure~\ref{fig:scr-login} shows the landing page and the sign-in page. The landing page introduces the Geo-Tagged Reforestation Monitoring System of MENRO Bulan and provides the \textit{Get Started} and \textit{Learn More} buttons. On the sign-in page, users enter their registered e-mail address and password or choose \textit{Continue with Google}. The \textit{Forgot password?} link sends a password-reset e-mail, and \textit{Create account} opens the registration page. After signing in, each user is taken to the dashboard of their role.
+
+\begin{figure}[H]
+  \centering
+  \screenshot{register-verify}
+  \caption{Registration and Complete Profile Pages}
+  \label{fig:scr-register}
+\end{figure}
+
+Figure~\ref{fig:scr-register} shows registration. A new participant enters their full name, username, e-mail address, contact number, sector, the barangay or organization details required by the sector, and password; the province and municipality are fixed to Sorsogon and Bulan, and the user must agree to the Terms of Service and Privacy Policy. The system then sends a verification e-mail, and the account can be used only after the address is verified. Users who sign up with Google, or whose profile is incomplete, are directed to the \textit{Complete your profile} page to provide the missing username, contact number, and sector before they can continue.
+
+\begin{figure}[H]
+  \centering
+  \screenshot{notifications-profile}
+  \caption{Notifications and Profile Page}
+  \label{fig:scr-profile}
+\end{figure}
+
+Figure~\ref{fig:scr-profile} shows the notification panel and the profile page. The notification panel, opened from the bell icon, lists updates such as submitted and approved seedling requests and accepted planting report submissions, with tabs for all, unread, and read notifications. The profile page shows the user's account details and personal information, which can be updated through \textit{Edit Profile}.
+
+\subsubsection{Participant Interfaces}
+
+\begin{figure}[H]
+  \centering
+  \screenshot{participant-request-wizard}
+  \caption{Request Seedlings Wizard (Request Details and Identification \& Review Steps)}
+  \label{fig:scr-wizard}
+\end{figure}
+
+Figure~\ref{fig:scr-wizard} shows the Request Seedlings wizard, which guides the participant through four steps: Requester \& Address, Request Details, Planting Information, and Identification \& Review. In the Request Details step, the participant selects the purpose and the species and quantities, where each species shows the number of seedlings available, and sets the preferred release date. In the Planting Information step, the participant chooses a registered planting site in their barangay or proposes a new site on the map and sets the planting date, time, and number of planters. In the last step, an organization uploads its request letter, the participant provides a valid identification, reviews the summary of the request, and confirms that the information is correct before submitting. The identification number is encrypted and can be viewed in full only by the Administrator.
+
+\begin{figure}[H]
+  \centering
+  \screenshot{participant-my-requests}
+  \caption{My Seedling Requests and Request Details}
+  \label{fig:scr-myreq}
+\end{figure}
+
+Figure~\ref{fig:scr-myreq} shows the My Seedling Requests page, where participants track the number of requests pending review, awaiting approval, approved, and rejected, and the status of each request. Opening a request shows its details, including the requester information and the seedlings requested. From this page, participants also resubmit a returned request, confirm a coordinated schedule proposed by Staff, and propose a new release date during late-release rescheduling.
+
+\begin{figure}[H]
+  \centering
+  \screenshot{participant-event-calendar}
+  \caption{Event Calendar and Guest Join Page}
+  \label{fig:scr-calendar}
+\end{figure}
+
+Figure~\ref{fig:scr-calendar} shows the event calendar and the guest join page. The calendar marks the participant's own events and the upcoming, ongoing, and completed planting events, and lists the upcoming events beside it. When a request is approved, its planting event appears on the calendar automatically. The guest join page is opened by a volunteer through the invitation link shared by the requester; it shows the event details and lets the guest register attendance by entering personal information, namely the full name, contact number, and address, without creating an account. Guest planters do not submit planting reports; the registration only serves as the attendance record of the event.
+
+\begin{figure}[H]
+  \centering
+  \screenshot{participant-planting-report}
+  \caption{Submit Planting Report Form and My Planting Reports}
+  \label{fig:scr-report}
+\end{figure}
+
+Figure~\ref{fig:scr-report} shows planting report submission. In the \textit{Submit Planting Report} form, the participant provides who submitted the report, selects the barangay, planting site, and planting event, enters the quantity planted for each species, attaches either an original geo-tagged photograph or a photograph taken with the secure in-app camera, and may attach the attendance sheet of the planting activity. The system immediately rejects photographs without GPS data, screenshots, photographs taken outside Bulan, and photographs already used in another report, and shows the reason. Photographs from the secure camera must also be taken within the planting site, while an uploaded photograph outside the site's coverage radius is accepted but flagged for MENRO review. The My Planting Reports page lists each report with its quantity, planting date, and reporting progress, such as \textit{Fully Reported -- Awaiting Review}.
+
+\begin{figure}[H]
+  \centering
+  \screenshot{participant-monitoring}
+  \caption{Survival Monitoring and Monitor Planted Trees Form}
+  \label{fig:scr-pmon}
+\end{figure}
+
+Figure~\ref{fig:scr-pmon} shows survival monitoring. [TO FILL: this screenshot was taken from an earlier version in which participants entered monitoring observations; in the current system MENRO Staff record them, so replace it with a screenshot of the Staff monitoring form or of the participant's monitoring results.] Through the monitoring form, MENRO Staff select an approved planting report and enter the date monitored, the total trees checked, the numbers of healthy, damaged, and dead trees, the maturity status, and a geo-tagged monitoring photo. The healthy, damaged, and dead counts must add up to the total checked, and the survival rate counts healthy and damaged trees as surviving; for example, 52 healthy, 5 damaged, and 3 dead trees out of 60 give a survival rate of 95\%. Participants see the approved observations, the survival rate, and the condition of the trees from their own plantings, but they do not enter observations.
+
+\subsubsection{MENRO Staff Interfaces}
+
+\begin{figure}[H]
+  \centering
+  \screenshot{staff-inventory}
+  \caption{Seedling Inventory}
+  \label{fig:scr-inv}
+\end{figure}
+
+Figure~\ref{fig:scr-inv} shows the seedling inventory. Staff add seedlings through \textit{Add Seedling} and view each batch's reference number, tree name, scientific name, category, current quantity, stock status, source, and date received, together with totals for available, distributed, and planted seedlings. The stock status is set automatically: \textit{Available} when more than 30\% of the batch remains, \textit{Limited} at 30\% or less, and \textit{Out of Stock} when none is left. Staff can also encode a walk-in seedling request for a requester who has no account. Each item can be viewed, edited, or given additional stock, and the \textit{Distribution Records} tab lists the releases.
+
+\begin{figure}[H]
+  \centering
+  \screenshot{staff-requests}
+  \caption{Seedling Request Queue and Review Dialog}
+  \label{fig:scr-sreq}
+\end{figure}
+
+Figure~\ref{fig:scr-sreq} shows the seedling request queue and the review dialog. The queue counts requests by status and lists each request with its requester, seedlings requested, purpose, date, and status. When Staff review a request, the dialog shows the original release and planting schedule and the estimated processing window. Staff either \textit{Complete Review}, which forwards the request to the Administrator, or propose a different release and planting schedule with a reason through \textit{Save / Request Confirmation}, which the participant must confirm. Staff may also return a request for revision, and after approval they release the exact quantities, which records the distribution and deducts the stock automatically.
+
+\begin{figure}[H]
+  \centering
+  \screenshot{staff-sites-events}
+  \caption{Planting Sites Map and Add Planting Site Form}
+  \label{fig:scr-sites}
+\end{figure}
+
+Figure~\ref{fig:scr-sites} shows planting site management. The planting sites map displays the barangay boundaries of Bulan with a legend for site utilization and tree condition. Through \textit{Add Planting Site}, Staff enter the site name, barangay, site type, area, maximum seedling capacity, location, coordinates, and coverage radius of a new planting site. Staff and the Administrator also create, edit, complete, and archive planting events from the Event Calendar.
+
+\begin{figure}[H]
+  \centering
+  \screenshot{staff-planting-review}
+  \caption{Planting Report Details: Photo Evidence, Evidence Map, and Location Verification}
+  \label{fig:scr-review}
+\end{figure}
+
+Figure~\ref{fig:scr-review} shows the review of a planting report. For each submission, Staff see the geo-tagged photographs with their GPS coordinates, location source, and capture time, and whether each photo was taken within the assigned site. The evidence locations map plots each photograph against the site's coverage area. The location information shows the captured coordinates, the distance from the registered site (15.5 m in the example), the location verification status (\textit{Site Match}), and whether the location is inside the Municipality of Bulan. Staff then forward the report to the Administrator or return it for correction with a reason, the Administrator approves or rejects it, and every decision is recorded in the submission and review history. Staff also submit official planting reports, with photographs and attendance sheets, for plantings organized by MENRO.
+
+\begin{figure}[H]
+  \centering
+  \screenshot{staff-monitoring-review}
+  \caption{Survival Monitoring Details for Staff Review}
+  \label{fig:scr-smon}
+\end{figure}
+
+Figure~\ref{fig:scr-smon} shows the review of a survival monitoring observation. The details show the healthy, damaged, and dead counts, the total trees checked, the survival and mortality rates, the coverage, the workflow status, the photo coordinates, the automated site verification result (\textit{Passed Automated Check}), the participant's remarks, and the monitoring photo. Staff either \textit{Review} the observation, which forwards it to the Administrator, or \textit{Return for Rechecking}.
+
+\subsubsection{Administrator Interfaces}
+
+\begin{figure}[H]
+  \centering
+  \screenshot{admin-dashboard}
+  \caption{Administrator Dashboard and Reforestation Analytics}
+  \label{fig:scr-dash}
+\end{figure}
+
+Figure~\ref{fig:scr-dash} shows the Administrator dashboard and the reforestation analytics. The dashboard summarizes the seedlings distributed, total participants, trees planted, overall survival rate, and upcoming events, and includes the planting sites map, the monthly planting activities chart, upcoming events, recent activities, and quick actions. The analytics page can be filtered by date range, barangay, species, and planting site, and shows the planting trend, the survival rate trend, and the monitoring condition summary.
+
+\begin{figure}[H]
+  \centering
+  \screenshot{admin-approval}
+  \caption{Seedling Request Approval with Protected Identification}
+  \label{fig:scr-approve}
+\end{figure}
+
+Figure~\ref{fig:scr-approve} shows the approval of a reviewed seedling request. The Administrator sees the seedlings requested, the identification information, where the full ID number is shown only after \textit{Show Full ID Number} is selected, and the MENRO Staff review, then approves or rejects the request. Approving a request checks again that enough stock is available, registers its proposed site, creates the planting event, and issues a guest invitation link when other planters are expected; the stock is deducted later, when the seedlings are released. The Administrator also approves or rejects the planting reports and monitoring observations that Staff have reviewed, and encodes Historical Planting Records of plantings made before the system existed, with their supporting documents.
+
+\begin{figure}[H]
+  \centering
+  \screenshot{admin-map-reports}
+  \caption{Map Visualization and Reports Page}
+  \label{fig:scr-map}
+\end{figure}
+
+Figure~\ref{fig:scr-map} shows the map visualization and the reports page. The map shows the planting sites across Bulan with filters for barangay, planting site, species, and monitoring condition, together with the number of sites, trees planted, overall survival rate, and barangays covered. On the reports page, Staff and the Administrator choose a report type (seedling distribution, planting activity, tree monitoring, participant, monthly, or annual) and a date range, generate the report, and download it as a PDF from the list of generated reports.
+
+\begin{figure}[H]
+  \centering
+  \screenshot{admin-users}
+  \caption{Registered Users}
+  \label{fig:scr-users}
+\end{figure}
+
+Figure~\ref{fig:scr-users} shows the registered users page, which lists every account with its contact number, role, barangay, registration date, status, and last login, and can be filtered by barangay, role, and status. The Administrator views and edits accounts, changes a user's role, and activates or deactivates accounts.
+
+\subsection{Challenges and Troubleshooting}
+
+The following problems were encountered during development, together with the solutions applied.
+
+\begin{enumerate}
+  \item \textbf{Photographs without location data.} Many phones remove GPS data from photographs when they are shared through messaging applications, so submitted photos often had no coordinates. The system now rejects such photographs with a clear message, never accepts coordinates typed or sent by the browser in place of photo metadata, and provides a secure in-app camera that records the device location and a one-time capture session.
+  \item \textbf{Reused or falsified evidence.} The same photograph could be submitted for different reports. The system computes a SHA-256 hash of every image and rejects duplicates, checks that the capture time is within one day of the planting date and not in the future, and flags photographs whose location is outside the coverage radius of the planting site.
+  \item \textbf{Accurate location boundaries.} Checking locations required reliable boundaries for Bulan and its planting sites. The proponents prepared and audited the barangay boundary data of Bulan, and each planting site is checked against its center coordinates and a coverage radius set by MENRO, with a 20-meter allowance used only for sites that have no radius.
+  \item \textbf{Inventory consistency.} Releasing seedlings updates the request, the event, the distribution, and the inventory at the same time. Database transactions and version checks were used so that a failed or conflicting release leaves all records unchanged.
+  \item \textbf{Google sign-in problems.} New Google users were initially refused with a "User profile not found" error, and the sign-in popup was blocked in production. A profile bootstrap step and the Complete Profile page were added, and the hosting headers were adjusted to allow the sign-in popup.
+  \item \textbf{Production configuration.} The deployed frontend could not reach the API because of cross-origin (CORS) rules and single-page-application routing. The allowed origins and the Vercel routing rules were corrected.
+  \item \textbf{Storage of private evidence.} Photographs were first stored on the server's local disk, which is not permanent on cloud hosting. Evidence storage was moved to Cloud Storage for Firebase with private access, so photographs are served only to authorized users.
+  \item \textbf{Request letter uploads.} Requesters submitted letters in different formats. The system was updated to accept and safely validate both PDF and DOCX files.
+\end{enumerate}
+
+[TO FILL: add any other challenges the group wants to discuss.]
+
+\subsection{Implementation Plan}
+
+The implementation of the Web-Based Geo-Tagged Reforestation Monitoring System follows a structured process. The system is deployed online: the frontend is hosted on Vercel, the backend API on Render, and the database, authentication, and file storage on Google Firebase, so MENRO personnel and participants can access it from any browser without installing software. Before turnover, the proponents will (1) configure the production Firebase project, the environment variables, and the allowed web address; (2) create the MENRO Administrator and Staff accounts and encode the initial seedling inventory and planting sites; (3) conduct a hands-on orientation for MENRO personnel on request processing, release, report review, monitoring approval, and report generation, and provide a user manual; (4) conduct user acceptance testing with MENRO and correct the issues found; and (5) turn over the source code repositories, the deployment and maintenance documentation, and the account credentials to MENRO. [TO FILL: domain name, who will pay for hosting after turnover, and the date of turnover.] After turnover, the proponents will monitor the system for a period agreed with MENRO to address remaining issues.

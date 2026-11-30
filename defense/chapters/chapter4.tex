@@ -1,0 +1,347 @@
+% =====================================================================
+% CHAPTER 4 - DESIGN AND METHODOLOGIES  (revised for the final defense)
+% Figures are expected under figures/ in the Overleaf project
+% (copy defense/diagrams/png/*.png there). Every figure is editable in
+% draw.io from defense/diagrams/*.drawio.
+% Text marked [TO FILL: ...] still needs the group's own input.
+% =====================================================================
+
+\section{Design and Methodologies}
+
+This chapter discusses the procedures, methodologies, techniques, and tools used in the development of the Web-Based Geo-Tagged Reforestation Monitoring System. Documentation aids such as diagrams, figures, and tables were used to explain the system architecture, the flow of data, the interaction of users with the system, and the structure of the stored records.
+
+\subsection{Concept}
+
+The concept of the project is a web-based platform that replaces the paper forms and logbooks of the Municipal Environment and Natural Resources Office (MENRO) of Bulan, Sorsogon with one centralized system for seedling requests, seedling release, planting documentation, survival monitoring, analytics, and reports. The system accepts geo-tagged photographs as planting and monitoring evidence and checks them automatically through metadata extraction, GPS validation against the Bulan boundary and the planting-site coverage radius, timestamp verification, and duplicate-image hashing before MENRO personnel review them.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{figures/01-system-architecture.png}
+  \caption{System Architecture Diagram of the Web-Based Geo-Tagged Reforestation Monitoring System}
+  \label{fig:architecture}
+\end{figure}
+
+Figure~\ref{fig:architecture} shows the general view of the architecture that defines the structure of the system. There are four kinds of users: the MENRO Administrator, MENRO Staff, Participants, and Guest Planters, who have no account and only register their attendance at a planting event through an invitation link by giving their personal information (full name, contact number, and address). All of them use a desktop or mobile web browser; no separate mobile application is installed. When a participant captures planting or monitoring evidence, the device camera records the photograph while the device's GPS receiver obtains the location fix from GPS satellites.
+
+The end-user devices connect to the system through the Internet over HTTPS. The system follows a three-layer (three-tier) structure hosted in the cloud. The \textbf{Presentation Layer} is a React 19 single-page application built with Vite and styled with Tailwind CSS. It is hosted on Vercel and provides separate pages for each role, interactive maps through Leaflet with MapTiler and OpenStreetMap tiles, and dashboards built with Recharts. Users sign in through the Firebase Web SDK using an e-mail and password or a Google account.
+
+The \textbf{Application Layer} is a REST API developed in Node.js with Express 5 and hosted on Render. Every request passes through security middleware (Helmet security headers, CORS rules, rate limiting, Firebase ID-token verification, and role authorization) before reaching the service that handles it. The services carry out the business rules of the system: seedling requests, inventory, distribution, planting sites, events, planting reports, survival monitoring, analytics, PDF report generation, and notifications. The evidence-verification services read the photo metadata, check that the GPS position falls inside the Bulan boundary and within the coverage radius of the registered planting site, compare the capture time with the planting date, and compute a SHA-256 hash of each image to detect reused photographs. Background workers send reminders when monitoring is due and when planting events are near. The verification and welcome e-mails sent at registration are delivered through the Resend e-mail API.
+
+The \textbf{Data Layer} uses Google Firebase and is accessed only by the application layer through the Firebase Admin SDK. Firebase Authentication manages user identities and ID tokens, Cloud Firestore stores the operational records, and Cloud Storage keeps the private planting and monitoring photographs and the uploaded request letters. Because the presentation layer never reads the database directly, every read and write is checked against the user's role on the server. If one layer fails, the others remain separate and can be redeployed independently.
+
+\subsection{Analysis and Design}
+
+Analysis focuses on understanding the problems and requirements of MENRO, while design translates these requirements into a structured solution. The study followed an Object-Oriented Analysis and Design (OOAD) approach supported by Unified Modeling Language (UML) diagrams and structured Data Flow Diagrams (DFD). The diagrams in this section were drawn from the implemented system so that they describe what the system actually does.
+
+A Data Flow Diagram (DFD) is a graphical depiction of the movement of data within a system. It uses standardized symbols to represent external entities, processes, data stores, and data flows~\cite{lucid-dfd}. The diagrams in this study use the Gane and Sarson notation.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{figures/02-dfd-level-0.png}
+  \caption{Context Flow Diagram (DFD Level 0)}
+  \label{fig:dfd0}
+\end{figure}
+
+Figure~\ref{fig:dfd0} presents the Level 0 Data Flow Diagram, which shows the whole system as a single process at the center. Four user entities exchange data with it. Participants send registration and profile details, seedling requests with their valid identification details and, for group requests, request letters, planting reports, and attendance sheets, and receive request status, schedules, report decisions, monitoring results, guest invitation links, and notifications. Guest Planters send only their personal information (full name, contact number, and address) to register their attendance at a planting event and receive the event details and an attendance confirmation; they do not submit planting reports or photographs. MENRO Staff send inventory records, walk-in requests, planting sites and events, request reviews and releases, planting report reviews, official planting reports, and monitoring observations and reviews, and receive work queues, verification logs, the analytics dashboard, and PDF reports. The MENRO Administrator sends request, planting report, and monitoring decisions, Historical Planting Records, and user-role changes and receives reviewed requests, protected identification details, dashboards, reports, and the list of registered users. Three external services also exchange data with the system: Firebase Authentication verifies identities, the Resend e-mail service delivers the verification and welcome e-mails, and the map tile service (MapTiler and OpenStreetMap) supplies the map images.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{figures/03-dfd-level-1.png}
+  \caption{Data Flow Diagram Level 1}
+  \label{fig:dfd1}
+\end{figure}
+
+Figure~\ref{fig:dfd1} presents the Level 1 Data Flow Diagram, which breaks the system into nine processes, three external entities, and ten data stores. The Barangay Officials / Volunteers entity represents the registered participants who request seedlings and submit planting and monitoring data. Solid lines are the main data flows, and dashed lines are the feedback and result flows returned by a process.
+
+Process 1.0, \textit{Authentication and User Management}, receives the registration and login details of the participants and the login credentials of MENRO Staff and the Administrator, checks them against the user validation data in D1 Users, stores new and updated user records, and returns the login result. The Administrator also sends user management data to this process. Process 2.0, \textit{Seedling Inventory Management}, receives seedling inventory data from MENRO Staff and inventory requests from the Administrator, keeps the inventory records in D2 Seedlings, and returns the inventory status and inventory report. Process 3.0, \textit{Seedling Request Management}, receives the request data of the participant, the request evaluation of MENRO Staff, and the approval decision of the Administrator; it stores the seedling request records in D3 Seedling Requests, updates the stock in D2 Seedlings, writes the distribution records to D10 Distributions, and returns the request status to the participant.
+
+Process 4.0, \textit{Planting Event Management}, receives the event data from MENRO Staff and the event approval from the Administrator, stores the event records in D7 Planting Events, writes notification data to D9 Notifications, and sends the event schedule to the participants and to Staff. Process 5.0, \textit{Planting Report Submission}, receives the planting report data of the participant, stores the planting report records in D4 Planting Reports, sends the verification data to D5 Verification Logs, passes the submitted reports to MENRO Staff for verification review, and returns the submission feedback. Process 6.0, \textit{Automated Geo-Tagged Verification}, checks the planting report data, receives the verification review of Staff and the approval or rejection decision of the Administrator, writes the verification results to D5 Verification Logs and the updated verification status to D4 Planting Reports, and returns the verification feedback to the participant.
+
+Process 7.0, \textit{Tree Monitoring Management}, receives the tree status updates of the participant and the monitoring data of MENRO Staff, reads the planting data in D4 Planting Reports and the monitoring history in D6 Monitoring Records, stores the new monitoring records, sends the system-generated monitoring data to Staff, and sends the monitoring summary to the Administrator. Process 8.0, \textit{Dashboard and Analytics}, receives the dashboard requests of the Administrator and Staff, reads the inventory, request, planting, and monitoring data from D2, D3, D4, and D6, and returns the dashboard and analytics data. Process 9.0, \textit{Report Generation}, receives the report requests of the Administrator and Staff, reads the seedling, request, planting, monitoring, and distribution records, stores the generated reports in D8 Reports, and returns the PDF reports.
+
+After the movement of data was defined, the interactions of each user with the system were modeled using a use case diagram. A Use Case Diagram is a high-level behavioral diagram of UML that represents the interactions between users (actors), the system, and the use cases (functions or goals) that the actors want to accomplish~\cite{lucid-uc}. The rectangle is the system boundary, each oval is a use case, and a solid line (association) shows that an actor can perform it. A dashed arrow labeled \textit{include} points from a base use case to behavior that is always part of it, while a dashed arrow labeled \textit{extend} points from optional behavior to the base use case that it may extend.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth,height=0.92\textheight,keepaspectratio]{figures/04-use-case.png}
+  \caption{Use Case Diagram of the Web-Based Geo-Tagged Reforestation Monitoring System}
+  \label{fig:usecase}
+\end{figure}
+
+Figure~\ref{fig:usecase} shows the complete use case diagram of the system. All three account holders, the Participant, MENRO Staff, and MENRO Administrator, are connected directly to the shared use cases: signing in, which may be extended by signing in with a Google account, resetting the password, managing the profile, and viewing notifications.
+
+The \textbf{Participant} registers an account, which includes verifying the e-mail address. Submitting a seedling request includes entering the details of a valid identification and selecting or proposing a planting site, and may be extended by uploading a request letter, which is required only for group requests. While tracking their requests, participants may resubmit a returned request, confirm a coordinated schedule proposed by Staff, or propose a new release date. Participants view the event calendar and join events, share the guest invitation link, and submit planting reports, which always include the validation of photo evidence and may be extended by capturing the photo with the secure camera or attaching an attendance sheet. They then finalize the planting report and view the survival monitoring results of their plantings.
+
+The \textbf{Guest Planter} has no account and has only one use case: registering event attendance through the invitation link, which includes providing personal information, namely the full name, contact number, and address. This gives MENRO an attendance record of the volunteers who took part in a planting event.
+
+\textbf{MENRO Staff} manage the seedling inventory, encode walk-in seedling requests for requesters who have no account, and review seedling requests, which may be extended by returning a request for revision or proposing a coordinated schedule. Releasing seedlings includes recording the distribution and deducting the stock and may be extended by handling late-release rescheduling. Staff review planting reports, which includes viewing the verification log and evidence map, and either forward them to the Administrator or return them for correction, and they submit official planting reports for plantings organized by MENRO. Staff record survival monitoring observations in the field, which includes validating the monitoring photograph and computing the survival rate and condition, and review monitoring observations, which may be extended by returning an observation for rechecking. The \textbf{MENRO Administrator} approves or rejects seedling requests, which includes creating the request-linked planting event and may be extended by viewing the protected identification; approves or rejects planting reports and monitoring observations; manages Historical Planting Records, which may be extended by uploading supporting documents; and manages user roles and account status. Staff and the Administrator share the management of planting sites and events, which includes defining the site location and coverage radius, the viewing of event participants and attendance, the viewing of Historical Planting Records, the analytics dashboard and map, which may be filtered, the generation of PDF reports, which includes selecting the report type and date range, and the list of registered users. Permanent-sample monitoring is built into the system but switched off by default, so it is not shown in the diagram.
+
+To show the order of the actions behind these use cases, an activity diagram was prepared. An activity diagram is a type of UML diagram that illustrates the sequence of activities in a system, similar to a flowchart, and is used to model workflows and business processes~\cite{mindmanager}. Each column (swimlane) is the role that performs the step, a rounded rectangle is an activity, a diamond is a decision, the filled circle is the start, and the circled dot is the end.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[height=0.92\textheight]{figures/05-activity-diagram.png}
+  \caption{Activity Diagram of the Web-Based Geo-Tagged Reforestation Monitoring System}
+  \label{fig:activity}
+\end{figure}
+
+Figure~\ref{fig:activity} presents the complete workflow of the system, from the seedling request to the end of survival monitoring. The participant fills out the request with the species, quantity, planting site, schedule, and valid identification details, and a group request also attaches a request letter. The system validates the details, checks that the selected planting site belongs to the barangay of the planting event, and checks the available stock, and returns invalid requests with the errors shown. A valid request is saved as \textit{Pending} and MENRO Staff are notified. Staff review the request and either return it for revision, after which the participant resubmits it, or accept it. If the requested schedule cannot be followed, Staff propose a coordinated release and planting schedule that the participant must confirm before the request is marked \textit{Reviewed}. The Administrator then evaluates the reviewed request; a rejected request ends with a notification to the participant. On approval, the system checks again that enough stock is available, registers the proposed planting site, creates the request-linked planting event, and issues a guest invitation link when other planters are expected. The stock is not deducted at this point; it is deducted only when the seedlings are released. If the seedlings are not ready on the scheduled date, Staff record a late-release conflict, the participant proposes a new release date, and Staff approve it. Staff then release the exact quantities, and the system records the distribution, deducts the stock, and sets the request to \textit{Released}.
+
+The participant shares the invitation link with the volunteers and conducts the planting event. A guest planter opens the link and registers attendance with a full name, contact number, and address, and the system records the guest's attendance for the event. After planting, the participant captures a photograph with the secure in-app camera or selects an original geo-tagged photograph and submits the planting report for each species, and may attach an attendance sheet. The system extracts the GPS coordinates and capture time and checks the image format. A photograph without GPS data, outside Bulan, with a capture time in the future, or already used in another report is rejected so it can be replaced; a photograph from the secure camera is also rejected if it was taken outside the planting site. An uploaded photograph that lies outside the coverage radius of the planting site, or whose capture time is not within one day of the planting date, is accepted but flagged for MENRO review, and a verification log is written. Once all released seedlings are reported, the participant finalizes the planting report. MENRO Staff review the report, its photographs, the evidence location map, and the verification log, and either return it for correction, after which the participant corrects and resubmits it, or forward it to the Administrator. The Administrator approves the report, which confirms the planted quantity, or rejects it with a reason. An approved report is marked \textit{Completed}, and the system opens the two-year survival monitoring period, which starts 14 days after the planting date.
+
+For each monitoring cycle, MENRO Staff inspect the planted trees on site and record the number of healthy, damaged, and dead trees with a geo-tagged photograph. The system validates the counts, the date, the photo location, and duplication, computes the survival rate, which is the number of healthy and damaged trees divided by the total number of trees checked, and saves the observation as \textit{Pending Review}. MENRO Staff review the observation and either return it for rechecking, after which it is corrected and resubmitted, or forward it to the Administrator, who approves or rejects it. An approved observation updates the survival rate, condition, and next due date, and the participant can see the result. The cycle repeats until the two-year monitoring period ends, after which monitoring is marked \textit{Completed}.
+
+To define how the records behind these workflows are organized, an Entity-Relationship Diagram (ERD) was prepared.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{figures/06-erd.png}
+  \caption{Entity-Relationship Diagram of the System}
+  \label{fig:erd}
+\end{figure}
+
+Figure~\ref{fig:erd} presents the main collections stored in Cloud Firestore and their relationships using crow's-foot notation. Each entity is drawn as a table with a key column on the left: the primary key (PK), the document identifier, is listed first and separated from the other attributes by a horizontal line, and each foreign key (FK) is marked in the same key column. Because Firestore is a document database, a foreign key (FK) is a field that stores the identifier of another document, and lists such as the requested items, photographs, and monitoring observations are embedded inside their parent document. The \textbf{User} entity stores each account and its role and is linked to the requests, planting reports, notifications, and generated reports of that user. A \textbf{Seedling Request} references the participant and the requested \textbf{Seedling Inventory} items, keeps its protected identification in a separate encrypted \textbf{Request Identification} record that only the Administrator can open, is released as one \textbf{Distribution}, and creates one \textbf{Planting Event}. Each Planting Event is hosted at a \textbf{Planting Site}, has \textbf{Event Participants}, which list the registered participants who joined, records the guest planters who registered through the invitation link in \textbf{Event Attendance} (full name, contact number, and address), and may share one \textbf{Event Invitation}. A \textbf{Planting Report} belongs to an event and contains one or more \textbf{Planting Contributions}, each of which may be secured by an \textbf{Evidence Capture Session} from the in-app camera. Every review action on a report is written to the \textbf{Verification Log}. A completed Planting Report is monitored by one \textbf{Monitoring Record}, which holds the history of observations and the survival rate. A \textbf{Historical Planting Record} stores a planting made before the system existed at a registered planting site, with its supporting documents, and may also be monitored by one Monitoring Record. Technical collections such as image hashes, upload quotas, counters, and audit logs are not shown.
+
+\subsubsection{Requirement Analysis}
+
+Requirement analysis is the process of identifying, gathering, analyzing, and documenting the requirements of a software system. In this study, a baseline assessment of the existing processes of MENRO Bulan, covering seedling distribution, report verification, and tree monitoring, was carried out through interviews with MENRO personnel~\cite{tan2026,rosil2026}. The gathered information was used to define the system requirements, which are divided into functional and non-functional requirements.
+
+\subsubsection{Functional Requirements}
+
+The functional requirements describe the tasks the system performs. They are based on the objectives of the study and on the modules of the developed system.
+
+\begin{table}[H]
+\centering
+\caption{Functional Requirements}
+\label{tab:functional}
+\begin{tabular}{|p{0.66\textwidth}|p{0.26\textwidth}|}
+\hline
+\textbf{Task Requirements} & \textbf{Task Reference} \\ \hline
+The system provides registration with e-mail verification, sign-in with e-mail or Google account, password reset, and role-based access for the Administrator, Staff, and Participants. & Authentication and Access Control \\ \hline
+The system lets MENRO Staff record seedling batches and stock, add stock, archive and restore items, and assigns each batch an automatic stock status (Available above 30\% remaining, Limited at 30\% or less, Out of Stock at zero). & Seedling Inventory and Distribution Module \\ \hline
+The system lets participants submit seedling requests with valid identification details (and a request letter for group requests), lets Staff encode walk-in requests, lets Staff review, return, and coordinate schedules, and lets the Administrator approve or reject requests. & Seedling Inventory and Distribution Module \\ \hline
+The system records each seedling release, deducts released stock automatically, and supports late-release rescheduling. & Seedling Inventory and Distribution Module \\ \hline
+The system lets participants submit planting reports with geo-tagged photographs or secure in-app camera captures and optional attendance sheets, lets Staff submit official planting reports, and verifies the GPS location against the Bulan boundary and the site coverage radius, the timestamp, and duplicate images automatically. & Automated Geo-Tagged Planting Verification Module \\ \hline
+The system lets Staff review planting reports and forward or return them, lets the Administrator approve or reject them with reasons, and keeps a verification log of every decision. & Automated Geo-Tagged Planting Verification Module \\ \hline
+The system opens a two-year monitoring period for each approved planting report, schedules monitoring dates, lets MENRO Staff record monitoring observations with geo-tagged photographs, computes the survival rate, and shows participants the approved results. & Tree Survival Monitoring Module \\ \hline
+The system routes each monitoring observation through Staff review and Administrator approval. & Tree Survival Monitoring Module \\ \hline
+The system lets the Administrator encode and manage Historical Planting Records of plantings made before the system existed, with supporting documents, so that they can be monitored. & Tree Survival Monitoring Module \\ \hline
+The system provides a dashboard of distribution, planting, verification, and survival figures and a map of planting sites and evidence locations. & Analytics and Visualization Module \\ \hline
+The system generates and downloads PDF reports for seedling distribution, planting activity, tree monitoring, participants, and monthly and annual summaries. & Reporting and Compliance Module \\ \hline
+The system lets Staff and the Administrator manage planting sites and events, shows an event calendar, supports registered participants, records the attendance of guest planters through invitation links, and sends notifications and reminders. & Event Scheduling and Coordination Module \\ \hline
+\end{tabular}
+\end{table}
+
+\subsubsection{Non-Functional Requirements}
+
+The non-functional requirements describe the quality expected of the system. They were established from the objectives of the study and are referenced to the ISO/IEC 25010 software product quality model~\cite{iso25010}.
+
+\begin{table}[H]
+\centering
+\caption{Non-Functional Requirements}
+\label{tab:nonfunctional}
+\begin{tabular}{|p{0.66\textwidth}|p{0.26\textwidth}|}
+\hline
+\textbf{Task Requirements} & \textbf{Task Reference} \\ \hline
+All modules (inventory and distribution, planting verification, survival monitoring, analytics, reports, and scheduling) operate completely and correctly according to MENRO's workflow. & Functional Suitability \\ \hline
+The interface is easy to learn and operate for MENRO personnel and participants with different levels of technical knowledge, on both desktop and mobile browsers. & Usability (Interaction Capability) \\ \hline
+Pages, dashboards, maps, and report submissions respond within an acceptable time under normal network conditions, and concurrent uploads are limited so the server stays responsive. & Performance Efficiency \\ \hline
+Every API request is authenticated with a Firebase ID token and authorized by role; uploaded evidence and request letters are private; identification numbers are encrypted; requests are rate-limited. & Security \\ \hline
+Evidence is checked through metadata extraction, GPS validation within the Bulan boundary and the site coverage radius, timestamp validation, and SHA-256 duplicate detection, and every review decision is logged. & Security (Integrity and Accountability) \\ \hline
+\end{tabular}
+\end{table}
+
+\subsection{Development Model}
+
+The system was developed using the Rapid Application Development (RAD) methodology, which builds the system through repeated cycles of prototyping, testing, and refinement~\cite{singgalen2024}. Because this approach allowed MENRO personnel to give feedback continuously, the proponents were able to adjust the system to fit the actual workflow of the office.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.85\textwidth]{figures/rad-model.png}
+  \caption{Rapid Application Development Model}
+  \label{fig:rad}
+\end{figure}
+
+\textbf{Requirements Planning.} This phase identified the scope, the operational needs, the existing problems, and the objectives of the system. Through interviews and discussions with MENRO personnel, the proponents learned how requests, releases, planting, and monitoring were recorded on paper and where the gaps were. These findings determined the modules of the system.
+
+\textbf{User Design.} This phase produced working prototypes, interface designs, and UML diagrams that were shown to MENRO for feedback. Features were added, changed, or removed based on the comments received, and the designs were revised in repeated cycles.
+
+\textbf{Construction.} This phase turned the approved prototypes into the working system: the React frontend, the Express backend, the Firebase integration, the geo-tagging and verification functions, monitoring, analytics, and reports. Each module was tested and refined as it was built.
+
+\textbf{Cutover.} This phase covers deployment to the production environment, final testing, user evaluation, documentation, and turnover to MENRO. After deployment, the system is observed so that remaining issues can be corrected.
+
+\subsection{Development Approach}
+
+The system followed an iterative development approach under the RAD model. The work was divided into functional modules (authentication, seedling inventory and requests, distribution, sites and events, planting verification, survival monitoring, analytics, and reports) that were developed and refined in short cycles. The approach is top-down: the overall requirements and major modules were identified first, and the smaller components were then developed, tested individually, and integrated. Within the code, each module is separated into routes, controllers, and services, so a module could be changed and tested without affecting the others.
+
+\subsection{Software Development Tools}
+
+The following programming languages, frameworks, libraries, and services were used to develop the system.
+
+\subsubsection{Frontend Development}
+
+\textbf{React.js 19.} An open-source JavaScript library for building user interfaces from reusable components~\cite{react}. It was used for the dashboards, forms, maps, and reports of every role. \textbf{Vite.} A build tool that bundles the frontend for production. \textbf{Tailwind CSS 4.} A utility-first CSS framework used for responsive styling. \textbf{React Router 7.} Used for role-based page navigation. \textbf{Leaflet 1.9 and React-Leaflet.} An open-source mapping library~\cite{leaflet} used with MapTiler and OpenStreetMap~\cite{osm} tiles to display planting sites, barangay boundaries, and evidence locations. \textbf{Recharts 3.8.} Used for the charts of the analytics dashboard. \textbf{exifr.} Used to read photo metadata in the browser before upload.
+
+\subsubsection{Backend Development}
+
+\textbf{Node.js and Express 5.} The JavaScript runtime~\cite{nodejs} and web framework~\cite{express} of the REST API that carries out the business rules, verification, and report generation. \textbf{Firebase Admin SDK.} Used by the backend~\cite{firebase} to access Cloud Firestore, Cloud Storage, and Firebase Authentication. \textbf{Cloud Firestore.} The document database that stores all operational records. \textbf{Firebase Authentication.} Manages e-mail/password and Google sign-in and issues the ID tokens checked by the API. \textbf{Cloud Storage for Firebase.} Stores the private photographs and request letters. \textbf{exifr and sharp.} Used to extract GPS and timestamp metadata and to validate images. \textbf{Helmet, CORS, and express-rate-limit.} Used to secure the API. \textbf{JavaScript.} The programming language of both the frontend and the backend.
+
+\subsubsection{Version Control System}
+
+\textbf{Git and GitHub.} Git~\cite{git} was used to track changes to the source code, with separate branches for features and fixes, and GitHub hosted the repositories of the frontend and backend for collaboration, review, and backup.
+
+\subsection{Schedule and Timeline}
+
+The project schedule from February to November 2026 is presented in the Gantt chart in Figure~\ref{fig:gantt}. It follows the RAD model, so the activities of the phases overlap instead of following a strict sequence. The Requirements Planning phase covered title approval, client coordination, interviews, requirements analysis, and Chapters 1 to 3. The User Design phase covered the UML diagrams, wireframes, and two prototype iterations with MENRO feedback. The Construction phase covered the database, authentication, and infrastructure, the core modules, planting verification, survival monitoring, analytics and reports, iterative testing, and Chapters 4 and 5. The Cutover phase covers deployment readiness, user acceptance testing, system evaluation, final documentation, and turnover.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{figures/gantt-chart.png}
+  \caption{Gantt Chart}
+  \label{fig:gantt}
+\end{figure}
+
+\subsection{Responsibilities}
+
+To keep the work organized, specific roles were assigned to each of the five (5) proponents.
+
+\textbf{Althea Mera M. Lascota.} Project Leader, who coordinates the team, distributes the tasks, and makes sure the project goals are achieved on schedule.
+
+\textbf{Maxene D. Pereira.} System Analyst, who analyzes the requirements of MENRO, designs the solution, and makes sure the system meets the needs of the users.
+
+\textbf{Kyla G. Chua.} Software Engineer, who designs, develops, and implements the system and works with the team to meet the defined specifications.
+
+\textbf{Corine E. Diño.} Technical Writer, who prepares, reviews, and maintains the manuscript and technical documentation.
+
+\textbf{Nash Aron E. Rioflorido.} QA Specialist and Tester, who performs tests, reports errors, and checks that the system meets the required standards.
+
+\subsection{Budget and Cost Management}
+
+Cost management is the process of estimating, allocating, monitoring, and controlling project expenses so that the project stays within its budget.
+
+\subsubsection{Proponent's Budget and Cost Management}
+
+Table~\ref{tab:materials} presents the materials and supplies for printing and storing the manuscript and project files.
+
+\begin{table}[H]
+\centering
+\caption{Materials and Supplies}
+\label{tab:materials}
+\begin{tabular}{|l|l|r|r|}
+\hline
+\textbf{Item Name} & \textbf{Quantity} & \textbf{Unit Price} & \textbf{Total Amount} \\ \hline
+Short Bond Paper & 3 reams & Php 200.00 & Php 600.00 \\ \hline
+Ink (Epson L3110 Ink 003) & 1 set (4 pieces) & Php 1,000.00 & Php 1,000.00 \\ \hline
+White Folder (Short) & 10 pieces & Php 6.00 & Php 60.00 \\ \hline
+Stapler & 1 piece & Php 79.00 & Php 79.00 \\ \hline
+Flash Drive (16 GB) & 1 piece & Php 600.00 & Php 600.00 \\ \hline
+\multicolumn{3}{|r|}{\textbf{Total Amount}} & \textbf{Php 2,339.00} \\ \hline
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:services} presents the service expenses incurred during development. [TO FILL: confirm amounts; add Render, Vercel, and Firebase (Blaze) charges if any were paid.]
+
+\begin{table}[H]
+\centering
+\caption{Service Expenses}
+\label{tab:services}
+\begin{tabular}{|l|l|r|r|}
+\hline
+\textbf{Service} & \textbf{Duration} & \textbf{Price} & \textbf{Total Amount} \\ \hline
+Internet & 3 months & Php 1,800.00 & Php 5,400.00 \\ \hline
+ChatGPT & 3 months & Php 476.51 & Php 1,429.53 \\ \hline
+Claude & 1 month & Php 1,300.00 & Php 1,300.00 \\ \hline
+Firebase & 1 month & Php 1,900.00 & Php 1,900.00 \\ \hline
+\multicolumn{3}{|r|}{\textbf{Total Amount}} & \textbf{Php 10,029.53} \\ \hline
+\end{tabular}
+\end{table}
+
+In total, the estimated cost of the project is Php 12,368.53, consisting of Php 2,339.00 for materials and Php 10,029.53 for services. This amount excludes personal expenses of the proponents such as transportation and meals. The project was funded by the combined contributions of the proponents.
+
+\subsection{Verification and Validation}
+
+Verification and validation were conducted to make sure that the system was built according to its specified requirements and that it meets the needs of MENRO personnel and participants.
+
+\subsubsection{Verification}
+
+Verification determines whether the system complies with its specified requirements. Each module was verified as it was built through code review, debugging, automated unit and integration tests run with the Node.js test runner, API testing with Postman, and tests against the Firebase Local Emulator Suite. Frontend workflows were checked with Playwright end-to-end tests and production builds. Prototypes and walkthroughs were also presented to MENRO personnel, the adviser, and the panelists to confirm that the implemented features follow MENRO's operations.
+
+\subsubsection{Validation}
+
+Validation determines whether the completed system satisfies its users. The system will be evaluated using a questionnaire based on the ISO/IEC 25010 software product quality model, focusing on Functional Suitability, Usability, Performance Efficiency, and Security, as stated in the objectives of the study. The respondents will be chosen through purposive sampling, a non-probability sampling technique in which respondents are deliberately selected because they have the knowledge and experience needed for the study. Only people who will actually use or can technically assess the system will be selected: the MENRO Administrator and Staff who manage the reforestation records, participants who request seedlings and join planting activities (barangay officials, students, and organization representatives), and IT experts who can judge the quality of the software. [TO FILL: number of respondents per group.] Respondents will perform actual tasks in the system, such as submitting a seedling request, submitting a planting report with geo-tagged photographs, reviewing submissions, viewing the map and dashboard, and generating a report, before answering the questionnaire using a five-point Likert scale.
+
+\begin{table}[H]
+\centering
+\caption{Likert Scale}
+\label{tab:likert}
+\begin{tabular}{|c|c|l|}
+\hline
+\textbf{Rating} & \textbf{Mean Range} & \textbf{Verbal Interpretation} \\ \hline
+5 & 4.21 -- 5.00 & Excellent \\ \hline
+4 & 3.41 -- 4.20 & Very Good \\ \hline
+3 & 2.61 -- 3.40 & Good \\ \hline
+2 & 1.81 -- 2.60 & Fair \\ \hline
+1 & 1.00 -- 1.80 & Poor \\ \hline
+\end{tabular}
+\end{table}
+
+The sub-characteristics evaluated under each quality characteristic are described in Tables~\ref{tab:fs-char} to~\ref{tab:sec-char}.
+
+\begin{table}[H]
+\centering
+\caption{Functional Suitability Characteristic}
+\label{tab:fs-char}
+\begin{tabular}{|p{0.27\textwidth}|p{0.65\textwidth}|}
+\hline
+\textbf{Sub-characteristic} & \textbf{Description} \\ \hline
+Functional Completeness & The system provides all the functions needed to manage seedling requests, releases, planting reports, monitoring, and reports. \\ \hline
+Functional Correctness & The system computes stock, survival rates, and verification results correctly. \\ \hline
+Functional Appropriateness & The functions of the system make MENRO's tasks easier to accomplish than the manual process. \\ \hline
+\end{tabular}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{Usability Characteristic}
+\label{tab:us-char}
+\begin{tabular}{|p{0.27\textwidth}|p{0.65\textwidth}|}
+\hline
+\textbf{Sub-characteristic} & \textbf{Description} \\ \hline
+Appropriateness Recognizability & Users can tell whether the system fits their needs. \\ \hline
+Learnability & Users can learn to use the system easily. \\ \hline
+Operability & The system is easy to operate and control. \\ \hline
+User Error Protection & The system prevents and explains user errors, such as invalid photographs or incomplete forms. \\ \hline
+User Interface Aesthetics & The interface is pleasing and consistent. \\ \hline
+\end{tabular}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{Performance Efficiency Characteristic}
+\label{tab:pe-char}
+\begin{tabular}{|p{0.27\textwidth}|p{0.65\textwidth}|}
+\hline
+\textbf{Sub-characteristic} & \textbf{Description} \\ \hline
+Time Behavior & Pages, maps, dashboards, and submissions respond without noticeable delay. \\ \hline
+Resource Utilization & The system works well on ordinary desktop computers and mobile phones. \\ \hline
+Capacity & The system handles several users and uploads at the same time without slowing down. \\ \hline
+\end{tabular}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{Security Characteristic}
+\label{tab:sec-char}
+\begin{tabular}{|p{0.27\textwidth}|p{0.65\textwidth}|}
+\hline
+\textbf{Sub-characteristic} & \textbf{Description} \\ \hline
+Confidentiality & Users can access only the records and functions allowed for their role. \\ \hline
+Integrity & The system prevents falsified, reused, or altered evidence and unauthorized changes to records. \\ \hline
+Accountability & The actions of each user, such as approvals and rejections, are recorded and traceable. \\ \hline
+Authenticity & The system verifies the identity of users before giving access. \\ \hline
+\end{tabular}
+\end{table}
+
+\subsection{Testing}
+
+Testing determines whether the system functions according to its requirements before it is used by MENRO. \textbf{Unit and integration testing} were conducted on the backend with the Node.js test runner, covering authentication and role authorization, seedling request workflows, inventory transactions, release rollback, evidence verification (missing GPS, client-supplied coordinates, invalid images, screenshots, site-polygon checks, duplicates), monitoring workflows, guest invitations, and report generation. \textbf{Emulator testing} ran workflows against the Firebase Local Emulator Suite to check database and storage behavior without touching production data. \textbf{API testing} used Postman to check endpoints, responses, and authentication. \textbf{End-to-end testing} used Playwright to check frontend workflows in a browser. \textbf{Performance testing} will use Chrome DevTools to measure page load, map rendering, dashboard generation, and report submission times. Finally, \textbf{user acceptance testing} will be conducted with MENRO personnel and participants before the system evaluation.
