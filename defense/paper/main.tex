@@ -1,0 +1,375 @@
+\documentclass[12pt,letterpaper]{article}
+
+% ------------------------------------------------------------------ packages
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{setspace}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{array}
+\usepackage{caption}
+\usepackage{enumitem}
+\usepackage{chngcntr}
+\usepackage[hidelinks]{hyperref}
+\usepackage{url}
+\usepackage{etoolbox}
+\AtBeginEnvironment{tabular}{\setstretch{1.1}\small}
+
+\setstretch{1.5}
+\setlength{\parindent}{2em}
+\graphicspath{{figures/}}
+\counterwithin{figure}{section}
+\counterwithin{table}{section}
+\renewcommand{\figurename}{Fig.}
+\captionsetup{labelfont=bf,labelsep=colon,font=normalsize}
+\floatplacement{figure}{H}
+\floatplacement{table}{H}
+\setlist{itemsep=2pt}
+\urlstyle{same}
+\setlength{\emergencystretch}{2em}
+
+\begin{document}
+
+% ------------------------------------------------------------------ title
+\begin{center}
+{\Large\bfseries WEB-BASED GEO-TAGGED REFORESTATION\\[2pt]
+MONITORING SYSTEM FOR THE\\[2pt]
+MUNICIPAL ENVIRONMENT AND\\[2pt]
+NATURAL RESOURCES OFFICE\\[2pt]
+OF BULAN, SORSOGON\par}
+\vspace{1.2em}
+Kyla G. Chua, Maxene D. Pereira, Althea Mera M. Lascota,\\
+Corine E. Diño, Nash Aron E. Rioflorido
+\vspace{1em}
+
+College of Information and Communications Technology\\
+Sorsogon State University -- Bulan Campus\\
+Bulan, Sorsogon
+\vspace{1em}
+
+E-mails: chuakyla21@gmail.com; maxeneduavepereira325@gmail.com;\\
+lascotaalthea@gmail.com; corinedino8@gmail.com; riofloridonash2004@gmail.com
+\end{center}
+
+\section*{Executive Summary}
+
+The Municipal Environment and Natural Resources Office (MENRO) of Bulan, Sorsogon has released nearly half a million seedlings since 2022, but its seedling requests, stock, and releases are recorded in paper forms and logbooks, its planting sites have no recorded coordinates, and requesters are not required to submit proof of planting. As a result, the office cannot easily determine how many released seedlings were planted and how many survived. This study developed a Web-Based Geo-Tagged Reforestation Monitoring System that replaces the manual process with one platform for seedling inventory and distribution, geo-tagged planting verification, tree survival monitoring, analytics, reports, and event scheduling. Participants submit seedling requests online; MENRO Staff review and release them; and the MENRO Administrator approves them. Planting reports and monitoring observations are supported by geo-tagged photographs that the system checks automatically for GPS location inside Bulan and near the registered planting site, capture time, and duplication before MENRO personnel review them. Survival is monitored for two years after planting through field observations that MENRO Staff record and review and the Administrator approves, and the results are summarized in dashboards, maps, and PDF reports. The system was built with React, Node.js and Express, and Google Firebase using the Rapid Application Development model, and it was verified through 1,357 automated tests. It was evaluated using the ISO/IEC 25010 software quality model in terms of functional suitability, usability, performance efficiency, and security. [TO FILL: overall weighted mean and interpretation after the evaluation.]
+
+\noindent\textbf{Keywords:} geo-tagging, reforestation monitoring, seedling distribution, survival monitoring, web-based system, ISO/IEC 25010
+
+% =================================================================== CH 1
+\section{Introduction}
+
+This chapter presents the background and challenges of tree planting and environmental monitoring in the Municipality of Bulan, Sorsogon. It emphasizes the need for an improved system to manage the administrative workflow of the Municipal Environment and Natural Resources Office (MENRO), particularly its existing manual processes. To address these issues, a web-based geo-tagged reforestation monitoring system is proposed to organize, verify, and monitor environmental activities more effectively. The system aims to improve accuracy, transparency, accountability, and monitoring efficiency in the implementation of reforestation programs.
+
+\subsection{Project Context}
+
+Tree planting is one of the main ways to respond to forest loss. Worldwide, deforestation has slowed but is still about 10.9 million hectares per year~\cite{fao2020}. In the Philippines, the National Greening Program (NGP) was started through Executive Order No. 26 to plant trees nationwide, with local government units as partners in producing planting materials~\cite{eo26}. The NGP also records its planting sites using geo-tagged photos with coordinates and time stamps~\cite{denrgeotag}.
+
+In Bulan, MENRO has planted nearly half a million seedlings since 2022~\cite{tan2026}. Its requests, stock, and releases are recorded in paper forms and logbooks, and its planting sites have no recorded coordinates~\cite{tan2026,rosil2026}. Monitoring is also limited because MENRO has few staff and a small travel budget, so planted sites are usually visited only every six months to a year, and the survival rate is computed per requester without a standard method~\cite{tan2026,rosil2026}. Photos or other proof of planting are not required from requesters, and there is no ordinance yet that requires reports or monitoring from individuals~\cite{tan2026}.
+
+As a result, MENRO cannot easily tell how many of the released seedlings were planted and how many survived. Geo-tagged photos may also raise concerns under the Data Privacy Act of 2012~\cite{ra10173}, so submitting them cannot be forced on every requester for now~\cite{tan2026}. This study therefore proposes a web-based system that digitizes the request and release process, collects geo-tagged photos as documentation where it applies, and records the condition of planted trees through scheduled MENRO field monitoring with geo-tagged photographs, reviewed and approved within the system, instead of relying only on infrequent and unrecorded site visits.
+
+\subsection{Purpose and Description}
+
+This study aims to develop a Web-Based Geo-Tagged Reforestation Monitoring System for the Municipal Environment and Natural Resources Office (MENRO) of Bulan, Sorsogon. The system replaces the paper forms and logbooks used for seedling requests, distribution, and planting records with one web platform that also supports planting documentation, survival monitoring, analytics, reports, and event scheduling.
+
+Access to the system is controlled through three roles: Administrator, Staff, and Participant. Barangay officials, residents, students, and organization representatives are requesters who use Participant accounts, while volunteers who help at a planting event may register their attendance as guest planters through an invitation link shared by the requester. A guest planter does not create an account; the guest only provides personal information (full name, contact number, and address) so that MENRO has an attendance record of who took part in the event. Participants file seedling requests online with the details of a valid identification, and group requests also include a request letter. MENRO Staff review each request and may coordinate the schedule, the Administrator approves it, and Staff release the seedlings, which automatically updates the inventory. For the released seedlings, participants submit planting reports using original geo-tagged photos or photos captured through the system's secure camera. The system checks the location, time, and duplication of the photos; MENRO Staff then review the report, and the Administrator approves it. Survival is then monitored for two years after planting: MENRO Staff record the number of healthy, damaged, and dead trees with a geo-tagged photo during field monitoring and review each observation, the Administrator approves it, and participants can view the approved results for their plantings. Survival rates computed from these observations are reported as estimates that depend on the accuracy of field submissions and MENRO's review. The analytics and PDF reports summarize the records of distribution, planting, verification, and monitoring, and the event scheduling function supports planting schedules, participants, and notifications.
+
+The system is significant to the following:
+
+\textbf{Municipal Environment and Natural Resources Office (MENRO) Bulan, Sorsogon.} The system provides MENRO with a centralized and secure platform for managing seedling inventory, processing digital requests, verifying planting activities, monitoring tree survival, and generating environmental reports efficiently.
+
+\textbf{Participants and Partner Organizations.} The system allows residents, barangays, schools, and partner organizations to coordinate with MENRO through digital requests and documentation while ensuring that their environmental contributions are properly verified and recorded.
+
+\textbf{Local Government Unit (LGU) of Bulan, Sorsogon.} The system assists the LGU in accessing organized environmental data and monitoring reports that may support environmental planning, sustainability initiatives, and policy implementation.
+
+\textbf{Future Researchers and Developers.} The study may serve as a reference for future researchers and developers who intend to improve environmental monitoring systems and integrate additional technologies related to reforestation management.
+
+\subsection{Objectives of the Study}
+
+The study aims to develop a Web-Based Geo-Tagged Reforestation Monitoring System for the Municipal Environment and Natural Resources Office (MENRO) of Bulan, Sorsogon. The proposed system seeks to improve the current manual processes involved in seedling inventory management, planting verification, and tree monitoring through centralized and secure digital operations. Specifically, the study aims:
+
+\begin{enumerate}
+  \item To conduct a baseline assessment of the current environmental management processes of MENRO Bulan, including seedling distribution practices, report verification procedures, and monitoring activities.
+  \item To design the proposed system to improve the existing manual operations of MENRO through digitalized and centralized environmental monitoring processes.
+  \item To develop a Web-Based Geo-Tagged Reforestation Monitoring System by integrating the following modules:
+  \begin{enumerate}[label=3.\arabic*]
+    \item Seedling Inventory and Distribution Module
+    \item Automated Geo-Tagged Planting Verification Module
+    \item Tree Survival Monitoring Module
+    \item Analytics and Visualization Module
+    \item Reporting and Compliance Module
+    \item Event Scheduling and Coordination Module
+  \end{enumerate}
+  \item To evaluate the system based on the ISO/IEC 25010 software quality model using the following criteria:
+  \begin{enumerate}[label=4.\arabic*]
+    \item Functional Suitability
+    \item Usability
+    \item Performance Efficiency
+    \item Security
+  \end{enumerate}
+\end{enumerate}
+
+\subsection{Scope and Limitation}
+
+This study focuses on the design, development, and evaluation of a Web-Based Geo-Tagged Reforestation Monitoring System intended for the Municipal Environment and Natural Resources Office (MENRO) of Bulan, Sorsogon. The system aims to improve MENRO's administrative workflow by transforming manual environmental monitoring processes into a centralized digital platform that enhances efficiency, documentation accuracy, transparency, and monitoring capability.
+
+The study covers seedling inventory and distribution, seedling request processing, geo-tagged planting verification, tree survival monitoring, environmental reporting, analytics, and event scheduling. The system provides role-based access for MENRO administrators, staff, and registered participants, including individuals, barangay representatives, schools, and partner organizations, as well as limited guest access that lets volunteers invited to a specific event register their attendance with their personal information. Final approval of seedling requests and monitoring observations remains under the authority of the MENRO Administrator.
+
+The Seedling Inventory and Distribution Module manages seedling stocks with an automatic stock status, online requests and walk-in requests encoded by Staff, coordinated schedules, releases, and distribution records. Each approved seedling request is linked to a planting event. The Event Scheduling and Coordination Module supports the event calendar, planting sites, participant coordination, guest attendance registration, and notifications regarding planting activities and request updates. The Automated Geo-Tagged Planting Verification Module allows participants to submit planting reports with photographic evidence and location information. Submitted reports undergo metadata extraction, GPS validation against the boundary of Bulan and the coverage radius of the planting site, timestamp validation, duplicate image detection, and review by MENRO personnel. The system also provides interactive map-based visualization of planting sites and evidence locations.
+
+The Tree Survival Monitoring Module opens a two-year monitoring period for each planting report approved by the Administrator and schedules periodic monitoring. MENRO Staff record monitoring observations in the field that include the number of healthy, damaged, and dead trees and a geo-tagged photograph; the system computes the survival rate and tree condition, MENRO Staff review the observation, and the Administrator approves or rejects it. The module also covers Historical Planting Records, which let the Administrator encode plantings made before the system existed so that MENRO Staff can monitor them in the same way. The Analytics and Visualization Module provides summarized information on seedling distribution, planting activities, verification records, and tree survival to support MENRO's decision-making. The Reporting and Compliance Module generates organized PDF reports for authorized users. These functions focus on descriptive and summary-based information rather than predictive environmental analysis.
+
+However, the study has several limitations. The system is geographically limited to the Municipality of Bulan, Sorsogon and is designed based on the operational processes of MENRO Bulan. Its monitoring and verification functions depend on available geographical data, device-generated locations, user-submitted reports, and photographic evidence, which may be affected by human error, inaccurate GPS readings, limited device capabilities, and inconsistent internet connectivity. Although automated verification mechanisms are implemented, final validation and approval still require authorized MENRO personnel. While the system uses GPS validation, timestamp verification, metadata consistency checks, duplicate image detection, and secure camera capture to improve evidence reliability, it cannot fully prevent GPS spoofing, manipulated photographic metadata, altered device settings, or inaccurate field submissions. Therefore, the accuracy and authenticity of monitoring records still depend on the reliability of submitted information and administrative verification. Survival figures are based on the tree counts recorded by MENRO Staff during field monitoring. Monitoring of individually registered sample trees (permanent-sample monitoring, with verified planting cohorts, sampling plans, and sample-tree visits) has been built into the system but is switched off by default and is not part of the evaluated system, since it depends on a sampling plan and schedule still subject to MENRO approval. Furthermore, the system does not include drone-based monitoring, predictive environmental analytics, automated image recognition, financial management, or a dedicated mobile application. Although accessible through desktop and mobile browsers, camera capture, GPS verification, and photographic uploads require appropriate device permissions and internet connectivity. Offline monitoring and automatic synchronization are not supported. Lastly, the system does not guarantee the long-term survival of planted trees since environmental conditions, climate factors, maintenance practices, and human interventions remain beyond its control.
+
+% =================================================================== CH 2
+\section{Review of Related Systems}
+
+This chapter presents the review of related literature and studies relevant to environmental monitoring systems, web-based technologies, geo-tagging mechanisms, system evaluation, and environmental data management. The reviewed works provide insights into current approaches, limitations, and research gaps that support the development of the proposed system.
+
+\subsection{Problem Background and Rationale}
+
+Reforestation requires proper documentation and continuous monitoring to determine whether planting activities achieve their intended objectives. Environmental offices need organized records of planting locations, seedling distribution, and monitoring results to evaluate project accomplishments and identify areas requiring attention. Albano developed a dynamic web-based information system for the Local Government Unit of Cabagan, Isabela. The system used open-source technologies to improve public access to municipal information, promote transparency, and support local government services. Its evaluation showed that users found the system satisfactory in terms of design, navigation, and information presentation~\cite{albano2024}. Pansit and Parilla examined vegetation cover changes in National Greening Program reforestation sites in Central Visayas using Landsat 8 satellite images and the Normalized Difference Vegetation Index (NDVI). Their study demonstrated how geographical and environmental data can support the assessment of reforestation activities~\cite{pansit2024}. These studies demonstrate the importance of digital information management and geographical data in environmental monitoring. However, the proposed system focuses on the operational requirements of MENRO Bulan by integrating seedling inventory, planting documentation, location verification, and tree survival monitoring.
+
+\subsection{Seedling Inventory, Requests, and Releases}
+
+Seedling inventory management involves recording available stocks, monitoring distributions, and maintaining updated quantities. Accurate inventory records help environmental offices prevent discrepancies and determine the availability of seedlings before approving requests. Fonseca de Carvalho et al. developed an automated irrigation management system for tree seedlings in forest nurseries. Their study used weighing mini-lysimeters and electronic components to monitor water requirements and support seedling growth. Although the study focused on nursery irrigation rather than inventory management, it demonstrated the importance of organized seedling management and appropriate monitoring practices~\cite{fonseca2024}.
+
+Inventory management principles also provide a basis for organizing seedling transactions through stock-in, stock-out, and balance records. In the proposed system, seedling requests undergo review and approval before distribution, and the quantity released is automatically deducted from the available inventory to maintain accurate records.
+
+\subsection{Planting Events, Geo-Tagging, and Photo Evidence}
+
+Geo-tagging provides geographical coordinates that help identify the locations of environmental activities. Combining location information with photographic evidence allows environmental offices to organize planting reports and verify submitted activities. Huang et al. evaluated smartphone positioning accuracy under different forest canopy conditions. Their findings showed that tree cover affects GPS positioning accuracy, particularly in areas with limited canopy openness. The study highlighted the importance of considering environmental conditions when collecting geographical information in forest locations~\cite{huang2022}. Santillan examined the use of satellite remote sensing and Geographic Information Systems (GIS) for mapping and monitoring industrial tree plantations in the Caraga Region, Philippines. The study emphasized the usefulness of geospatial technologies in plantation monitoring while recognizing the importance of ground validation~\cite{santillan2023}. These studies support the use of geographical information in environmental monitoring. However, GPS coordinates alone cannot establish that a planting activity actually occurred. The proposed system therefore combines geo-tagged photographs, timestamps, location information, and administrative verification. It also provides event scheduling and participant records to support organized planting activities.
+
+\subsection{Survival Monitoring: Sampling, Measurement, and Growth}
+
+Effective reforestation monitoring requires standardized sampling protocols and objective survival benchmarks rather than one-time seedling counts. Under the Department of Environment and Natural Resources -- Forest Management Bureau (DENR-FMB) validation guidelines~\cite{denrfmb2001}, physical accomplishment assessments apply a 10 percent sampling intensity across plantation areas to compute survival percentages and enforce an 80 percent minimum survival threshold. Complementing this national standard, the Regreening Africa survival count framework~\cite{regreening2020} distinguishes between total census counts for small restoration plots and systematic row or plot sampling for larger sites, recommending scheduled assessments across wet and dry seasons to capture early mortality and trigger timely replanting. Londe et al.~\cite{londe2022} likewise estimated the optimal sampling area for monitoring tropical forest restoration, showing that the size of the sampled area affects the reliability of monitoring results.
+
+Empirical studies across both upland and coastal ecosystems confirm that post-planting survival fluctuates widely without structured longitudinal tracking. In a nationwide assessment of Philippine greening initiatives, Engay-Gutierrez et al.~\cite{engay2023} recorded mean survival rates ranging from 58.18 percent to 86.50 percent, noting that species-site mismatch, drought, fire, and insufficient maintenance were the primary drivers of seedling loss. Comparable patterns were observed internationally by Ayer et al.~\cite{ayer2023}, who used 5 m $\times$ 5 m systematic sample plots and found site-level survival rates varying from 10.76 percent to 87.73 percent, largely driven by soil quality (38 percent), drought (27 percent), and plant diseases (12 percent). Matlaga et al.~\cite{matlaga2024} examined the survival, growth, and functional traits of tropical tree seedlings across an experimental soil moisture gradient, underscoring the influence of site conditions on seedling performance. Within the local Sorsogon context, Bongat~\cite{bongat} evaluated community-based mangrove rehabilitation initiatives along Sorsogon Bay and emphasized that long-term mangrove survival often drops to 10--20 percent when inappropriate species-site selection is paired with inconsistent post-planting monitoring.
+
+Taken together, these guidelines and studies demonstrate that survival monitoring must track not only live-versus-dead counts over multiple intervals, but also species performance, site locations, and site-specific mortality causes. Incorporating automated survival-rate computation, recurring monitoring schedules, and reviewed monitoring records into the MENRO Bulan system enables personnel to detect underperforming sites early and prioritize targeted replanting interventions.
+
+\subsection{Software Development Methodology}
+
+Singgalen examined the implementation of Rapid Application Development (RAD) in developing a spatio-temporal database management system. The study applied iterative development through requirements planning, user design, construction, and implementation. Its findings demonstrated the flexibility of RAD in handling changing geographical data requirements~\cite{singgalen2024}. This methodology is relevant to the proposed system because consultation and feedback from MENRO personnel can help improve its inventory, request processing, planting verification, and monitoring modules throughout development.
+
+\subsection{System Security and Data Protection}
+
+System security is important in protecting user accounts, personal information, and environmental records from unauthorized access. Proper access restrictions also help maintain accountability among system users. For the proposed system, role-based access separates the responsibilities of the Administrator, Staff, and Participants, and users can only access functions permitted by their roles. The system also considers the requirements of the Philippine Data Privacy Act of 2012 (Republic Act No. 10173) when handling personal information and submitted photographs~\cite{ra10173}.
+
+\subsection{ISO/IEC 25010 and Usability Evaluation}
+
+ISO/IEC 25010 provides a standardized reference for evaluating software product quality~\cite{iso25010}. Lagman et al. developed and evaluated an enterprise-level information system for Philippine State Universities and Colleges using an Agile development methodology and the ISO/IEC 25010 quality model. Their evaluation obtained an overall weighted mean of 3.73, interpreted as Excellent by IT experts. The study demonstrated the application of software quality standards in evaluating information systems~\cite{lagman2024}. For the proposed system, ISO/IEC 25010 guides the evaluation of Functional Suitability, Usability, Performance Efficiency, and Security. A questionnaire and appropriate testing procedures are used to determine whether the system meets its intended requirements and provides an effective user experience.
+
+\subsection{System Modeling and Information Management}
+
+System modeling helps developers understand system requirements, processes, and interactions before implementation. Diagrams such as use case, activity, and data flow diagrams provide visual representations of user activities and information movement. Albano demonstrated how a web-based information system can improve the organization and accessibility of local government information~\cite{albano2024}. This supports the importance of designing organized information flows for government operations. In the proposed system, the diagrams illustrate seedling transactions, request approvals, planting verification, monitoring activities, and report generation, and serve as references during development and implementation.
+
+\subsection{Synthesis}
+
+The reviewed literature and related studies highlight the importance of digital systems in improving seedling management, reforestation monitoring, and environmental recordkeeping. They show how inventory management, geo-tagging, mapping, and digital reporting can make environmental activities more organized, accurate, and accessible.
+
+However, existing systems do not fully address MENRO Bulan's need to manage seedling requests and distribution, verify planting activities, monitor tree survival, and generate reports in one platform. This gap supports the development of the proposed Web-Based Geo-Tagged Reforestation Monitoring System, which integrates these functions with role-based access for MENRO administrators, staff, and participants. The system aims to improve the management, monitoring, and accountability of local reforestation activities.
+
+% =================================================================== CH 3
+\section{Technical Background}
+
+This section provides an overview of the project components, including software, hardware, services, and user requirements. It explains how each component contributes to the development and implementation of the system.
+
+\subsection{System's Development Specification}
+
+This section outlines the hardware, software, and service requirements that the proponents used for project development.
+
+\subsubsection{Hardware Specification}
+
+The hardware requirements define the specifications needed to ensure the system functions efficiently during development and testing. These specifications are based on the requirements of modern web applications that involve map rendering, database operations, and image processing.
+
+\begin{table}[H]
+\centering
+\caption{Hardware Specification}
+\label{tab:hardware}
+\begin{tabular}{|l|l|}
+\hline
+\textbf{Particular} & \textbf{Recommended Requirements} \\ \hline
+Processor & 12th Gen Intel Core i5-12450H @ 2.00 GHz \\ \hline
+Memory & 16 GB RAM \\ \hline
+Graphics Card & Intel UHD Graphics \\ \hline
+System Type & 64-bit operating system, x64-based processor \\ \hline
+Storage & 512 GB SSD \\ \hline
+\end{tabular}
+\end{table}
+
+The proponents used a 12th Gen Intel Core i5-12450H processor with a clock speed of 2.00 GHz, supported by 16 gigabytes of RAM, to ensure smooth multitasking and efficient development. The Intel UHD Graphics provide sufficient graphical processing for interface rendering and map-based visualization. A 512 GB storage capacity accommodates development files, system dependencies, and project datasets. The computer runs a 64-bit operating system on an x64-based processor, ensuring compatibility with modern development tools and frameworks.
+
+\subsubsection{Software Specification}
+
+The software specification includes the tools, frameworks, and platforms used for system development and deployment.
+
+\begin{table}[H]
+\centering
+\caption{System Software Specification}
+\label{tab:software}
+\begin{tabular}{|p{0.36\textwidth}|p{0.56\textwidth}|}
+\hline
+\textbf{Particular} & \textbf{Recommended Requirements} \\ \hline
+Operating System & Windows 11 Home Single Language (25H2) \\ \hline
+Integrated Development Environment & Visual Studio Code v1.112.0; Cursor v2.6.22 \\ \hline
+Wireframe Design & Figma v125.4.9 \\ \hline
+Frontend Framework & React 19.2 with Vite 8, Tailwind CSS 4.3, React Router 7 \\ \hline
+Backend Server & Node.js v24.11.1 with Express 5.2 \\ \hline
+Database and Cloud Services & Google Firebase: Cloud Firestore, Firebase Authentication, Cloud Storage (Firebase JS SDK 12.19, Firebase Admin SDK 14.5) \\ \hline
+Mapping & Leaflet 1.9.4 with React-Leaflet 5, MapTiler and OpenStreetMap tiles \\ \hline
+Data Visualization & Recharts 3.8.1 \\ \hline
+Diagrams & draw.io \\ \hline
+Version Control & Git v2.48.1 and GitHub \\ \hline
+AI-Assisted Development Tools & ChatGPT, Claude \\ \hline
+\end{tabular}
+\end{table}
+
+As shown in Table~\ref{tab:software}, the proponents used Windows 11 Home Single Language during development and testing. Visual Studio Code and Cursor were the integrated development environments for both the frontend and the backend. Figma was used for UI/UX design and workflow visualization. React and Tailwind CSS were used to build the responsive interfaces, such as dashboards, forms, and maps, and Vite was used to build the frontend for production. Node.js with Express was used for the API, the business rules, automated verification, and other server-side operations. Google Firebase provides the database (Cloud Firestore), user authentication (Firebase Authentication), and file storage (Cloud Storage). Leaflet, with MapTiler and OpenStreetMap map tiles, displays interactive, zoomable maps and location markers. Recharts was used to build the charts of the analytics dashboard. Git and GitHub were used to manage changes to the source code. ChatGPT and Claude were used as development assistance tools for debugging, code generation, and documentation.
+
+\subsubsection{Service Specification}
+
+The service specification describes the external services required for system development and deployment. These services ensure the accessibility, connectivity, and online availability of the system.
+
+\begin{table}[H]
+\centering
+\caption{Service Specification}
+\label{tab:service}
+\begin{tabular}{|p{0.36\textwidth}|p{0.56\textwidth}|}
+\hline
+\textbf{Particular} & \textbf{Recommended Requirements} \\ \hline
+Internet Connection & PLDT \\ \hline
+AI Tools Subscription & ChatGPT, Claude \\ \hline
+Frontend Hosting & Vercel \\ \hline
+Backend Hosting & Render \\ \hline
+Database, Authentication, and File Storage & Google Firebase \\ \hline
+E-mail Delivery & Resend \\ \hline
+Map Tiles & MapTiler, OpenStreetMap \\ \hline
+\end{tabular}
+\end{table}
+
+\textbf{Internet Connection (PLDT).} Selected as the primary internet service provider due to its stable connectivity, which is essential for cloud-based development and testing. \textbf{AI Tools Subscription.} ChatGPT and Claude were used as development support tools for documentation assistance, debugging, and system improvement. \textbf{Frontend Hosting (Vercel).} Used to deploy the web interface of the system. \textbf{Backend Hosting (Render).} A cloud platform as a service (PaaS) used to deploy the Node.js API directly from its Git repository. \textbf{Google Firebase.} Provides the database, authentication, and private file storage. \textbf{Resend.} A transactional e-mail delivery service that the backend calls through its HTTP API to send two e-mails when a participant registers: the account verification e-mail, which contains a verification link generated by Firebase Authentication, and a welcome e-mail. It also sends the verification e-mail again when the user selects \textit{Resend verification email} on the sign-in page. It is included because the system requires a participant who registered with an e-mail address and password to verify that address before the account can use any protected function of the system; the verification e-mail is how the participant receives the link. Sending through an e-mail API lets the backend deliver these messages with a single web request, without operating its own mail server. Password-reset e-mails are not sent through Resend; they are sent by Firebase Authentication. \textbf{MapTiler and OpenStreetMap.} Provide the map images displayed by Leaflet.
+
+\subsection{User's System Specification Requirements}
+
+This section presents the minimum and recommended system requirements for end users. These specifications are based on the performance needs of web-based systems that involve geo-tagging, map-based visualization, photo uploads, and dashboard analytics. The system runs in a web browser and requires stable internet connectivity for map loading, image uploads, and dashboard rendering.
+
+\begin{table}[H]
+\centering
+\caption{User's System Specification Requirements}
+\label{tab:userspec}
+\begin{tabular}{|p{0.2\textwidth}|p{0.34\textwidth}|p{0.36\textwidth}|}
+\hline
+\textbf{Particular} & \textbf{Minimum} & \textbf{Recommended} \\ \hline
+Processor & Intel Core i3 / AMD Ryzen 3 & Intel Core i5 / AMD Ryzen 5 \\ \hline
+RAM & 4 GB & 8 GB or more \\ \hline
+Storage & 128 GB SSD / 500 GB HDD & 256 GB SSD \\ \hline
+Operating System & Windows 10 / Linux Ubuntu & Windows 11 \\ \hline
+Internet Connection & 5 Mbps & 25 Mbps or higher \\ \hline
+Peripherals & Monitor, keyboard, mouse, printer, AVR/UPS & Monitor, keyboard, mouse, printer, AVR/UPS \\ \hline
+Web Browser & Current Google Chrome or Mozilla Firefox & Current Google Chrome, Microsoft Edge, or Safari \\ \hline
+Mobile Device & Android 8.0 with built-in GPS & Android 11 with A-GPS, or iOS 15 \\ \hline
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:userspec} shows that users need at least an Intel Core i3 or AMD Ryzen 3 computer with 4 GB of RAM and 128 GB of storage. A 5 Mbps internet connection is the minimum requirement, while 25 Mbps is recommended for smoother map loading and photo uploads. Peripherals such as a monitor, keyboard, mouse, printer, and AVR/UPS are needed for documentation and administrative tasks. Windows 10 or Linux Ubuntu is the minimum operating system, while Windows 11 is recommended. A current version of a modern browser is required. For field use, an Android 8.0 phone with built-in GPS is the minimum, while Android 11 or iOS 15 is recommended for better GPS accuracy and camera support.
+
+\subsection{Technical Terms}
+
+The following terms are defined to clarify the key concepts used in the study:
+
+\textbf{Web-Based System} refers to an application that users access through a web browser over an internet connection, without installing it on their devices. In this study, it refers to the system used by MENRO personnel and participants on computers and mobile phones.
+
+\textbf{Geo-Tagging} is the process of attaching location information, such as latitude and longitude, to digital content like photographs~\cite{denrgeotag}. In this study, it is used to confirm where tree planting and monitoring activities took place.
+
+\textbf{Geographic Information System (GIS)} is a system for collecting, storing, and displaying location-based data, which is useful for mapping and monitoring environmental activities~\cite{santillan2023}.
+
+\textbf{Global Positioning System (GPS)} is a satellite-based system that provides location data. It is used by mobile devices to geo-tag photographs and to determine the position of users in the field~\cite{huang2022}.
+
+\textbf{Seedling Inventory and Request Management} refers to the recording, tracking, approval, and release of seedling stock and requests within MENRO operations.
+
+\textbf{Geo-Tagged Planting Verification} refers to the submission and checking of planting reports using geo-tagged photographs, GPS coordinates, and timestamps to support transparency and accountability.
+
+\textbf{Automated Geo-Tagged Planting Verification} refers to the rule-based validation of submitted photographs through metadata extraction, GPS validation against the boundary of Bulan and the coverage radius of the planting site, timestamp verification, and duplicate image hashing, followed by review by MENRO personnel.
+
+\textbf{Tree Survival Monitoring and Survival Rate} refer to the periodic recording of the condition of planted trees during the two-year monitoring period. In this study, the survival rate is the number of healthy and damaged trees divided by the total number of trees checked in the observation, expressed as a percentage.
+
+\textbf{Environmental Monitoring, Reporting, and Map-Based Visualization} refer to the presentation of environmental data through dashboards, reports, and digital maps to support monitoring, verification, and decision-making.
+
+\textbf{Image Hashing} refers to generating a unique digital fingerprint (SHA-256) of an uploaded image to detect duplicate or reused photographs.
+
+\textbf{Metadata} refers to information embedded in a photograph, such as GPS location, date, and time. The system extracts this data to verify when and where a tree was planted or monitored.
+
+\textbf{Leaflet and OpenStreetMap} refer to the open-source mapping library and the open geographic map data used to display interactive locations~\cite{leaflet,osm}.
+
+\textbf{Firebase} is Google's cloud platform used for authentication, database management, and file storage~\cite{firebase}.
+
+\textbf{ISO/IEC 25010 Software Quality Model} is an international standard used to evaluate software quality, including functional suitability, usability, performance efficiency, and security~\cite{iso25010}.
+
+% =================================================================== CH 4-7
+\input{chapter4}
+\input{chapter5}
+\input{chapter6}
+\input{chapter7}
+
+% =================================================================== REFS
+\clearpage
+\begin{thebibliography}{99}
+\setlength{\itemsep}{2pt}
+\bibitem{fao2020} Food and Agriculture Organization of the United Nations, \textit{Global Forest Resources Assessment 2020: Main Report}. Rome, Italy: FAO, 2020.
+\bibitem{eo26} Republic of the Philippines, ``Executive Order No. 26: Declaring an Interdepartmental Convergence Initiative for a National Greening Program,'' Feb. 24, 2011.
+\bibitem{denrgeotag} Department of Environment and Natural Resources, ``Documentation on the use of geo-tagged photographs in National Greening Program monitoring.''
+\bibitem{tan2026} K. C. Tan, interview by the researchers, Municipal Environment and Natural Resources Office, Bulan, Sorsogon, Nov. 3, 2026.
+\bibitem{rosil2026} M. P. Rosil, interview by the researchers, Municipal Environment and Natural Resources Office, Bulan, Sorsogon, Nov. 3, 2026.
+\bibitem{ra10173} Republic of the Philippines, ``Republic Act No. 10173: Data Privacy Act of 2012,'' Aug. 15, 2012.
+\bibitem{albano2024} H. B. Albano, ``Empowering local government units with open-source tools: Building a dynamic web-based information system,'' \textit{Journal of Engineering, Computing and Technology}, vol. 1, no. 1, 2024. [Online]. Available: \url{https://www.isujournals.ph/index.php/ject/article/download/19/12/137}
+\bibitem{pansit2024} N. R. Pansit and R. B. Parilla, ``Detecting vegetation cover change in reforestation sites from 2013 to 2019 in Central Visayas, Philippines using remotely sensed data,'' \textit{Mindanao Journal of Science and Technology}, vol. 22, no. 1, pp. 149--163, 2024.
+\bibitem{fonseca2024} D. Fonseca de Carvalho, G. Rodrigues da Costa, B. A. A. Faria Conforto, M. Ferreira Pinto, and M. Ribeiro da Silva, ``Automated irrigation management system for tree species seedlings using weighing mini-lysimeters,'' \textit{iForest -- Biogeosciences and Forestry}, vol. 17, pp. 222--228, 2024, doi: 10.3832/ifor4409-017.
+\bibitem{huang2022} J. Huang, Y. Guo, X. Li, N. Zhang, J. Jiang, and G. Wang, ``Evaluation of positioning accuracy of smartphones under different canopy openness,'' \textit{Forests}, vol. 13, no. 10, Art. no. 1591, 2022, doi: 10.3390/f13101591.
+\bibitem{santillan2023} J. Santillan, ``Satellite remote sensing and geographic information system technologies for industrial tree plantation mapping and monitoring: A way forward for the sustainable development of the Philippine ITP industry,'' 2023. [Online]. Available: \url{https://zenodo.org/records/13736010}
+\bibitem{denrfmb2001} Department of Environment and Natural Resources -- Forest Management Bureau (DENR-FMB), \textit{Validation of Physical Accomplishments (Annex A)}, Quezon City, Philippines, 2001. [Online]. Available: \url{https://apidb.denr.gov.ph/infores/uploads/policy/2001/FMBAnnex-A2001.pdf}
+\bibitem{regreening2020} Regreening Africa / World Agroforestry (ICRAF), \textit{Guideline for Seedling Survival Count}, Nairobi, Kenya: Landscape Alliance, Jun. 2020. [Online]. Available: \url{https://www.landscapealliance.org/publications/project-pdf/regreeningafrica/2020/08/Guideline-for-survival-count-final.pdf}
+\bibitem{londe2022} V. Londe, J. L. Reid, F. T. Farah, R. R. Rodrigues, and F. R. Martins, ``Estimating optimal sampling area for monitoring tropical forest restoration,'' \textit{Biological Conservation}, vol. 269, Art. no. 109532, 2022, doi: 10.1016/j.biocon.2022.109532.
+\bibitem{engay2023} K. G. Engay-Gutierrez, M. V. O. Espaldon, J. D. Villanueva-Peyraube, M. J. Sobremisana, D. M. Macandog, and C. L. Tiburan Jr., ``The sustainability of native trees in the greening initiatives of the Philippines,'' \textit{UPLB Journal}, vol. 21, no. 2, pp. 1--20, Dec. 2023. [Online]. Available: \url{https://www.ukdr.uplb.edu.ph/journal-articles/5900/}
+\bibitem{ayer2023} S. Ayer, Y. Bhandari, A. Gautam, and J. Gautam, ``Determining the causal factors affecting the survival of young plantations in Udayapur, Nepal,'' \textit{Asian Journal of Forestry}, vol. 7, no. 2, pp. 93--99, Jul. 2023, doi: 10.13057/asianjfor/r070202.
+\bibitem{matlaga2024} D. Matlaga, R. Lammerant, J. A. Hogan, M. Uriarte, C. Rodriguez-Valle, J. K. Zimmerman, and R. Muscarella, ``Survival, growth, and functional traits of tropical wet forest tree seedlings across an experimental soil moisture gradient in Puerto Rico,'' \textit{Ecology and Evolution}, vol. 14, no. 3, Art. no. e11095, 2024, doi: 10.1002/ece3.11095.
+\bibitem{bongat} C. L. Bongat, ``Livelihood impact evaluation of maintenance and monitoring of mangrove reforestation initiatives (3MRI) along Sorsogon Bay,'' \textit{International Journal of Multidisciplinary: Applied Business and Education Research}. [TO FILL: volume, issue, pages, year, and DOI.]
+\bibitem{singgalen2024} Y. A. Singgalen, ``Implementation of rapid application development for spatio-temporal database management,'' \textit{Jurnal Mantik}, vol. 7, no. 4, pp. 2974--2984, 2024, doi: 10.35335/mantik.v7i4.4525.
+\bibitem{iso25010} International Organization for Standardization and International Electrotechnical Commission, \textit{ISO/IEC 25010:2023 Systems and Software Engineering -- Systems and Software Quality Requirements and Evaluation (SQuaRE) -- Product Quality Model}. Geneva, Switzerland: ISO, 2023.
+\bibitem{lagman2024} A. C. Lagman, I. C. R. Ramirez, A. P. Esteban, R. P. L. Rivera, R. D. Santos, and J. J. Juliano, ``Development and evaluation of an enterprise-level information system for digital governance in Philippine SUCs using Agile software methodology and ISO/IEC 25010 software quality model,'' in \textit{Proc. 2024 IEEE 16th Int. Conf. Humanoid, Nanotechnology, Information Technology, Communication and Control, Environment, and Management (HNICEM)}, 2024, pp. 1--6, doi: 10.1109/HNICEM64917.2024.11258693.
+\bibitem{leaflet} Leaflet, ``Leaflet: An open-source JavaScript library for interactive maps.'' [Online]. Available: \url{https://leafletjs.com/}
+\bibitem{osm} OpenStreetMap Foundation, ``Copyright and license.'' [Online]. Available: \url{https://www.openstreetmap.org/copyright}
+\bibitem{firebase} Google, ``Firebase documentation.'' [Online]. Available: \url{https://firebase.google.com/docs}
+\bibitem{lucid-dfd} Lucid Software, ``What is a data flow diagram?'' [Online]. Available: \url{https://www.lucidchart.com/pages/data-flow-diagram}
+\bibitem{lucid-uc} Lucid Software, ``UML use case diagram tutorial.'' [Online]. Available: \url{https://www.lucidchart.com/pages/uml-use-case-diagram}
+\bibitem{mindmanager} MindManager, ``What is an activity diagram?'' [Online]. Available: \url{https://www.mindmanager.com/en/features/activity-diagram/}
+\bibitem{react} Meta Open Source, ``React: The library for web and native user interfaces.'' [Online]. Available: \url{https://react.dev/}
+\bibitem{nodejs} OpenJS Foundation, ``Node.js.'' [Online]. Available: \url{https://nodejs.org/}
+\bibitem{express} OpenJS Foundation, ``Express: Fast, unopinionated, minimalist web framework for Node.js.'' [Online]. Available: \url{https://expressjs.com/}
+\bibitem{git} Git, ``Git: The fast distributed version control system.'' [Online]. Available: \url{https://git-scm.com/}
+\end{thebibliography}
+
+% =================================================================== APPENDICES
+\clearpage
+\appendix
+\renewcommand{\thesection}{\Alph{section}}
+\section*{Appendix A: Evaluation Form}
+[TO FILL: ISO/IEC 25010 questionnaire used in Chapter 6.]
+\section*{Appendix B: Letter to Adviser}
+[TO FILL]
+\section*{Appendix C: Letter to Client}
+[TO FILL]
+\section*{Appendix D: Letter to Grammarian}
+[TO FILL]
+\section*{Appendix E: Certificate of Review}
+[TO FILL]
+\section*{Appendix F: Certificate of Compliance}
+[TO FILL]
+\section*{Documentation}
+[TO FILL]
+
+\end{document}

@@ -1,0 +1,1192 @@
+WEB-BASED GEO-TAGGED REFORESTATION
+MONITORING SYSTEM FOR THE
+MUNICIPAL ENVIRONMENT AND
+NATURAL RESOURCES OFFICE
+OF BULAN, SORSOGON
+
+Kyla G. Chua, Maxene D. Pereira, Althea Mera M. Lascota,
+Corine E. Diño, Nash Aron E. Rioflorido
+
+College of Information and Communications Technology
+Sorsogon State University – Bulan Campus
+Bulan, Sorsogon
+
+E-mails: chuakyla21@gmail.com; maxeneduavepereira325@gmail.com;
+lascotaalthea@gmail.com; corinedino8@gmail.com; riofloridonash2004@gmail.com
+
+Executive Summary
+
+The Municipal Environment and Natural Resources Office (MENRO) of Bulan, Sorsogon has released nearly half a million seedlings since 2022, but its seedling requests, stock, and releases are recorded in paper forms and logbooks, its planting sites have no recorded coordinates, and requesters are not required to submit proof of planting. As a result, the office cannot easily determine how many released seedlings were planted and how many survived. This study developed a Web-Based Geo-Tagged Reforestation Monitoring System that replaces the manual process with one platform for seedling inventory and distribution, geo-tagged planting verification, tree survival monitoring, analytics, reports, and event scheduling. Participants submit seedling requests online; MENRO Staff review and release them; and the MENRO Administrator approves them. Planting reports and monitoring observations are supported by geo-tagged photographs that the system checks automatically for GPS location inside Bulan and the planting-site boundary, capture time, and duplication before MENRO personnel review them. Survival is monitored for two years after planting through observations reviewed by Staff and approved by the Administrator, and the results are summarized in dashboards, maps, and PDF reports. The system was built with React, Node.js and Express, and Google Firebase using the Rapid Application Development model, and it was verified through 693 automated tests. It was evaluated using the ISO/IEC 25010 software quality model in terms of functional suitability, usability, performance efficiency, and security. [TO FILL: overall weighted mean and interpretation after the evaluation.]
+
+Keywords: geo-tagging, reforestation monitoring, seedling distribution, survival monitoring, web-based system, ISO/IEC 25010
+
+1 Introduction
+
+This chapter presents the background and challenges of tree planting and environmental monitoring in the Municipality of Bulan, Sorsogon. It emphasizes the need for an improved system to manage the administrative workflow of the Municipal Environment and Natural Resources Office (MENRO), particularly its existing manual processes. To address these issues, a web-based geo-tagged reforestation monitoring system is proposed to organize, verify, and monitor environmental activities more effectively. The system aims to improve accuracy, transparency, accountability, and monitoring efficiency in the implementation of reforestation programs.
+
+1.1 Project Context
+
+Tree planting is one of the main ways to respond to forest loss. Worldwide, deforestation has slowed but is still about 10.9 million hectares per year [1]. In the Philippines, the National Greening Program (NGP) was started through Executive Order No. 26 to plant trees nationwide, with local government units as partners in producing planting materials [2]. The NGP also records its planting sites using geo-tagged photos with coordinates and time stamps [3].
+
+In Bulan, MENRO has planted nearly half a million seedlings since 2022 [4]. Its requests, stock, and releases are recorded in paper forms and logbooks, and its planting sites have no recorded coordinates [4], [5]. Monitoring is also limited because MENRO has few staff and a small travel budget, so planted sites are usually visited only every six months to a year, and the survival rate is computed per requester without a standard method [4], [5]. Photos or other proof of planting are not required from requesters, and there is no ordinance yet that requires reports or monitoring from individuals [4].
+
+As a result, MENRO cannot easily tell how many of the released seedlings were planted and how many survived. Geo-tagged photos may also raise concerns under the Data Privacy Act of 2012 [6], so submitting them cannot be forced on every requester for now [4]. This study therefore proposes a web-based system that digitizes the request and release process, collects geo-tagged photos as documentation where it applies, and lets participants report the condition of their planted trees for review by MENRO personnel instead of relying only on infrequent site visits.
+
+1.2 Purpose and Description
+
+This study aims to develop a Web-Based Geo-Tagged Reforestation Monitoring System for the Municipal Environment and Natural Resources Office (MENRO) of Bulan, Sorsogon. The system replaces the paper forms and logbooks used for seedling requests, distribution, and planting records with one web platform that also supports planting documentation, survival monitoring, analytics, reports, and event scheduling.
+
+Access to the system is controlled through three roles: Administrator, Staff, and Participant. Barangay officials, residents, students, and organization representatives are requesters who use Participant accounts, while volunteers who help at a planting event may join as guest planters through an invitation link shared by the requester. Participants file seedling requests online with a request letter and a valid identification. MENRO Staff review each request and may coordinate the schedule, the Administrator approves it, and Staff release the seedlings, which automatically updates the inventory. For the released seedlings, participants and guest planters submit planting reports using original geo-tagged photos or photos captured through the system’s secure camera. The system checks the location, time, and duplication of the photos before they are reviewed by MENRO personnel. Survival is then monitored for two years after planting: participants submit the number of healthy, damaged, and dead trees with a geo-tagged photo, MENRO Staff review each observation, and the Administrator approves it. Survival rates computed from these observations are reported as estimates that depend on the accuracy of field submissions and MENRO’s review. The analytics and PDF reports summarize the records of distribution, planting, verification, and monitoring, and the event scheduling function supports planting schedules, participants, and notifications.
+
+The system is significant to the following:
+
+Municipal Environment and Natural Resources Office (MENRO) Bulan, Sorsogon. The system provides MENRO with a centralized and secure platform for managing seedling inventory, processing digital requests, verifying planting activities, monitoring tree survival, and generating environmental reports efficiently.
+
+Participants and Partner Organizations. The system allows residents, barangays, schools, and partner organizations to coordinate with MENRO through digital requests and documentation while ensuring that their environmental contributions are properly verified and recorded.
+
+Local Government Unit (LGU) of Bulan, Sorsogon. The system assists the LGU in accessing organized environmental data and monitoring reports that may support environmental planning, sustainability initiatives, and policy implementation.
+
+Future Researchers and Developers. The study may serve as a reference for future researchers and developers who intend to improve environmental monitoring systems and integrate additional technologies related to reforestation management.
+
+1.3 Objectives of the Study
+
+The study aims to develop a Web-Based Geo-Tagged Reforestation Monitoring System for the Municipal Environment and Natural Resources Office (MENRO) of Bulan, Sorsogon. The proposed system seeks to improve the current manual processes involved in seedling inventory management, planting verification, and tree monitoring through centralized and secure digital operations. Specifically, the study aims:
+
+1.  To conduct a baseline assessment of the current environmental management processes of MENRO Bulan, including seedling distribution practices, report verification procedures, and monitoring activities.
+
+2.  To design the proposed system to improve the existing manual operations of MENRO through digitalized and centralized environmental monitoring processes.
+
+3.  To develop a Web-Based Geo-Tagged Reforestation Monitoring System by integrating the following modules:
+
+    a.  Seedling Inventory and Distribution Module
+
+    b.  Automated Geo-Tagged Planting Verification Module
+
+    c.  Tree Survival Monitoring Module
+
+    d.  Analytics and Visualization Module
+
+    e.  Reporting and Compliance Module
+
+    f.  Event Scheduling and Coordination Module
+
+4.  To evaluate the system based on the ISO/IEC 25010 software quality model using the following criteria:
+
+    a.  Functional Suitability
+
+    b.  Usability
+
+    c.  Performance Efficiency
+
+    d.  Security
+
+1.4 Scope and Limitation
+
+This study focuses on the design, development, and evaluation of a Web-Based Geo-Tagged Reforestation Monitoring System intended for the Municipal Environment and Natural Resources Office (MENRO) of Bulan, Sorsogon. The system aims to improve MENRO’s administrative workflow by transforming manual environmental monitoring processes into a centralized digital platform that enhances efficiency, documentation accuracy, transparency, and monitoring capability.
+
+The study covers seedling inventory and distribution, seedling request processing, geo-tagged planting verification, tree survival monitoring, environmental reporting, analytics, and event scheduling. The system provides role-based access for MENRO administrators, staff, and registered participants, including individuals, barangay representatives, schools, and partner organizations, as well as limited guest access for planters invited to a specific event. Final approval of seedling requests and monitoring observations remains under the authority of the MENRO Administrator.
+
+The Seedling Inventory and Distribution Module manages seedling stocks, requests, coordinated schedules, releases, and distribution records. Each approved seedling request is linked to a planting event. The Event Scheduling and Coordination Module supports the event calendar, planting sites, participant and guest coordination, and notifications regarding planting activities and request updates. The Automated Geo-Tagged Planting Verification Module allows participants and guest planters to submit planting reports with photographic evidence and location information. Submitted reports undergo metadata extraction, GPS validation against the boundary of Bulan and of the planting site, timestamp validation, duplicate image detection, and review by MENRO personnel. The system also provides interactive map-based visualization of planting sites and evidence locations.
+
+The Tree Survival Monitoring Module opens a two-year monitoring period for each completed planting report and schedules periodic monitoring. Participants submit monitoring observations that include the number of healthy, damaged, and dead trees and a geo-tagged photograph; the system computes the survival rate and tree condition, MENRO Staff review the observation, and the Administrator approves or rejects it. The Analytics and Visualization Module provides summarized information on seedling distribution, planting activities, verification records, and tree survival to support MENRO’s decision-making. The Reporting and Compliance Module generates organized PDF reports for authorized users. These functions focus on descriptive and summary-based information rather than predictive environmental analysis.
+
+However, the study has several limitations. The system is geographically limited to the Municipality of Bulan, Sorsogon and is designed based on the operational processes of MENRO Bulan. Its monitoring and verification functions depend on available geographical data, device-generated locations, user-submitted reports, and photographic evidence, which may be affected by human error, inaccurate GPS readings, limited device capabilities, and inconsistent internet connectivity. Although automated verification mechanisms are implemented, final validation and approval still require authorized MENRO personnel. While the system uses GPS validation, timestamp verification, metadata consistency checks, duplicate image detection, and secure camera capture to improve evidence reliability, it cannot fully prevent GPS spoofing, manipulated photographic metadata, altered device settings, or inaccurate field submissions. Therefore, the accuracy and authenticity of monitoring records still depend on the reliability of submitted information and administrative verification. Survival figures are based on counts reported by participants; monitoring of individually registered sample trees by MENRO Staff (permanent-sample monitoring) is not included, since it depends on a sampling plan and schedule still subject to MENRO approval. Furthermore, the system does not include drone-based monitoring, predictive environmental analytics, automated image recognition, financial management, or a dedicated mobile application. Although accessible through desktop and mobile browsers, camera capture, GPS verification, and photographic uploads require appropriate device permissions and internet connectivity. Offline monitoring and automatic synchronization are not supported. Lastly, the system does not guarantee the long-term survival of planted trees since environmental conditions, climate factors, maintenance practices, and human interventions remain beyond its control.
+
+2 Review of Related Systems
+
+This chapter presents the review of related literature and studies relevant to environmental monitoring systems, web-based technologies, geo-tagging mechanisms, system evaluation, and environmental data management. The reviewed works provide insights into current approaches, limitations, and research gaps that support the development of the proposed system.
+
+2.1 Problem Background and Rationale
+
+Reforestation requires proper documentation and continuous monitoring to determine whether planting activities achieve their intended objectives. Environmental offices need organized records of planting locations, seedling distribution, and monitoring results to evaluate project accomplishments and identify areas requiring attention. Albano developed a dynamic web-based information system for the Local Government Unit of Cabagan, Isabela. The system used open-source technologies to improve public access to municipal information, promote transparency, and support local government services. Its evaluation showed that users found the system satisfactory in terms of design, navigation, and information presentation [7]. Pansit and Parilla examined vegetation cover changes in National Greening Program reforestation sites in Central Visayas using Landsat 8 satellite images and the Normalized Difference Vegetation Index (NDVI). Their study demonstrated how geographical and environmental data can support the assessment of reforestation activities [8]. These studies demonstrate the importance of digital information management and geographical data in environmental monitoring. However, the proposed system focuses on the operational requirements of MENRO Bulan by integrating seedling inventory, planting documentation, location verification, and tree survival monitoring.
+
+2.2 Seedling Inventory, Requests, and Releases
+
+Seedling inventory management involves recording available stocks, monitoring distributions, and maintaining updated quantities. Accurate inventory records help environmental offices prevent discrepancies and determine the availability of seedlings before approving requests. Fonseca de Carvalho et al. developed an automated irrigation management system for tree seedlings in forest nurseries. Their study used weighing mini-lysimeters and electronic components to monitor water requirements and support seedling growth. Although the study focused on nursery irrigation rather than inventory management, it demonstrated the importance of organized seedling management and appropriate monitoring practices [9].
+
+Inventory management principles also provide a basis for organizing seedling transactions through stock-in, stock-out, and balance records. In the proposed system, seedling requests undergo review and approval before distribution, and the quantity released is automatically deducted from the available inventory to maintain accurate records.
+
+2.3 Planting Events, Geo-Tagging, and Photo Evidence
+
+Geo-tagging provides geographical coordinates that help identify the locations of environmental activities. Combining location information with photographic evidence allows environmental offices to organize planting reports and verify submitted activities. Huang et al. evaluated smartphone positioning accuracy under different forest canopy conditions. Their findings showed that tree cover affects GPS positioning accuracy, particularly in areas with limited canopy openness. The study highlighted the importance of considering environmental conditions when collecting geographical information in forest locations [10]. Santillan examined the use of satellite remote sensing and Geographic Information Systems (GIS) for mapping and monitoring industrial tree plantations in the Caraga Region, Philippines. The study emphasized the usefulness of geospatial technologies in plantation monitoring while recognizing the importance of ground validation [11]. These studies support the use of geographical information in environmental monitoring. However, GPS coordinates alone cannot establish that a planting activity actually occurred. The proposed system therefore combines geo-tagged photographs, timestamps, location information, and administrative verification. It also provides event scheduling and participant records to support organized planting activities.
+
+2.4 Survival Monitoring: Sampling, Measurement, and Growth
+
+Effective reforestation monitoring requires standardized sampling protocols and objective survival benchmarks rather than one-time seedling counts. Under the Department of Environment and Natural Resources – Forest Management Bureau (DENR-FMB) validation guidelines [12], physical accomplishment assessments apply a 10 percent sampling intensity across plantation areas to compute survival percentages and enforce an 80 percent minimum survival threshold. Complementing this national standard, the Regreening Africa survival count framework [13] distinguishes between total census counts for small restoration plots and systematic row or plot sampling for larger sites, recommending scheduled assessments across wet and dry seasons to capture early mortality and trigger timely replanting. Londe et al. [14] likewise estimated the optimal sampling area for monitoring tropical forest restoration, showing that the size of the sampled area affects the reliability of monitoring results.
+
+Empirical studies across both upland and coastal ecosystems confirm that post-planting survival fluctuates widely without structured longitudinal tracking. In a nationwide assessment of Philippine greening initiatives, Engay-Gutierrez et al. [15] recorded mean survival rates ranging from 58.18 percent to 86.50 percent, noting that species-site mismatch, drought, fire, and insufficient maintenance were the primary drivers of seedling loss. Comparable patterns were observed internationally by Ayer et al. [16], who used 5 m × 5 m systematic sample plots and found site-level survival rates varying from 10.76 percent to 87.73 percent, largely driven by soil quality (38 percent), drought (27 percent), and plant diseases (12 percent). Matlaga et al. [17] examined the survival, growth, and functional traits of tropical tree seedlings across an experimental soil moisture gradient, underscoring the influence of site conditions on seedling performance. Within the local Sorsogon context, Bongat [18] evaluated community-based mangrove rehabilitation initiatives along Sorsogon Bay and emphasized that long-term mangrove survival often drops to 10–20 percent when inappropriate species-site selection is paired with inconsistent post-planting monitoring.
+
+Taken together, these guidelines and studies demonstrate that survival monitoring must track not only live-versus-dead counts over multiple intervals, but also species performance, site locations, and site-specific mortality causes. Incorporating automated survival-rate computation, recurring monitoring schedules, and reviewed monitoring records into the MENRO Bulan system enables personnel to detect underperforming sites early and prioritize targeted replanting interventions.
+
+2.5 Software Development Methodology
+
+Singgalen examined the implementation of Rapid Application Development (RAD) in developing a spatio-temporal database management system. The study applied iterative development through requirements planning, user design, construction, and implementation. Its findings demonstrated the flexibility of RAD in handling changing geographical data requirements [19]. This methodology is relevant to the proposed system because consultation and feedback from MENRO personnel can help improve its inventory, request processing, planting verification, and monitoring modules throughout development.
+
+2.6 System Security and Data Protection
+
+System security is important in protecting user accounts, personal information, and environmental records from unauthorized access. Proper access restrictions also help maintain accountability among system users. For the proposed system, role-based access separates the responsibilities of the Administrator, Staff, and Participants, and users can only access functions permitted by their roles. The system also considers the requirements of the Philippine Data Privacy Act of 2012 (Republic Act No. 10173) when handling personal information and submitted photographs [6].
+
+2.7 ISO/IEC 25010 and Usability Evaluation
+
+ISO/IEC 25010 provides a standardized reference for evaluating software product quality [20]. Lagman et al. developed and evaluated an enterprise-level information system for Philippine State Universities and Colleges using an Agile development methodology and the ISO/IEC 25010 quality model. Their evaluation obtained an overall weighted mean of 3.73, interpreted as Excellent by IT experts. The study demonstrated the application of software quality standards in evaluating information systems [21]. For the proposed system, ISO/IEC 25010 guides the evaluation of Functional Suitability, Usability, Performance Efficiency, and Security. A questionnaire and appropriate testing procedures are used to determine whether the system meets its intended requirements and provides an effective user experience.
+
+2.8 System Modeling and Information Management
+
+System modeling helps developers understand system requirements, processes, and interactions before implementation. Diagrams such as use case, activity, and data flow diagrams provide visual representations of user activities and information movement. Albano demonstrated how a web-based information system can improve the organization and accessibility of local government information [7]. This supports the importance of designing organized information flows for government operations. In the proposed system, the diagrams illustrate seedling transactions, request approvals, planting verification, monitoring activities, and report generation, and serve as references during development and implementation.
+
+2.9 Synthesis
+
+The reviewed literature and related studies highlight the importance of digital systems in improving seedling management, reforestation monitoring, and environmental recordkeeping. They show how inventory management, geo-tagging, mapping, and digital reporting can make environmental activities more organized, accurate, and accessible.
+
+However, existing systems do not fully address MENRO Bulan’s need to manage seedling requests and distribution, verify planting activities, monitor tree survival, and generate reports in one platform. This gap supports the development of the proposed Web-Based Geo-Tagged Reforestation Monitoring System, which integrates these functions with role-based access for MENRO administrators, staff, and participants. The system aims to improve the management, monitoring, and accountability of local reforestation activities.
+
+3 Technical Background
+
+This section provides an overview of the project components, including software, hardware, services, and user requirements. It explains how each component contributes to the development and implementation of the system.
+
+3.1 System’s Development Specification
+
+This section outlines the hardware, software, and service requirements that the proponents used for project development.
+
+3.1.1 Hardware Specification
+
+The hardware requirements define the specifications needed to ensure the system functions efficiently during development and testing. These specifications are based on the requirements of modern web applications that involve map rendering, database operations, and image processing.
+
+  -----------------------------------------------------------------------------
+  Particular                     Recommended Requirements
+  ------------------------------ ----------------------------------------------
+  Processor                      12th Gen Intel Core i5-12450H @ 2.00 GHz
+
+  Memory                         16 GB RAM
+
+  Graphics Card                  Intel UHD Graphics
+
+  System Type                    64-bit operating system, x64-based processor
+
+  Storage                        512 GB SSD
+  -----------------------------------------------------------------------------
+
+  : Table 3.1: Hardware Specification
+
+The proponents used a 12th Gen Intel Core i5-12450H processor with a clock speed of 2.00 GHz, supported by 16 gigabytes of RAM, to ensure smooth multitasking and efficient development. The Intel UHD Graphics provide sufficient graphical processing for interface rendering and map-based visualization. A 512 GB storage capacity accommodates development files, system dependencies, and project datasets. The computer runs a 64-bit operating system on an x64-based processor, ensuring compatibility with modern development tools and frameworks.
+
+3.1.2 Software Specification
+
+The software specification includes the tools, frameworks, and platforms used for system development and deployment.
+
+  ----------------------------------------------------------------------------------------------------------------------------------------------------------------
+  Particular                           Recommended Requirements
+  ------------------------------------ ---------------------------------------------------------------------------------------------------------------------------
+  Operating System                     Windows 11 Home Single Language (25H2)
+
+  Integrated Development Environment   Visual Studio Code v1.112.0; Cursor v2.6.22
+
+  Wireframe Design                     Figma v125.4.9
+
+  Frontend Framework                   React 19.2 with Vite 8, Tailwind CSS 4.3, React Router 7
+
+  Backend Server                       Node.js v24.11.1 with Express 5.2
+
+  Database and Cloud Services          Google Firebase: Cloud Firestore, Firebase Authentication, Cloud Storage (Firebase JS SDK 12.19, Firebase Admin SDK 14.5)
+
+  Mapping                              Leaflet 1.9.4 with React-Leaflet 5, MapTiler and OpenStreetMap tiles
+
+  Data Visualization                   Recharts 3.8.1
+
+  Diagrams                             draw.io
+
+  Version Control                      Git v2.48.1 and GitHub
+
+  AI-Assisted Development Tools        ChatGPT, Claude
+  ----------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+  : Table 3.2: System Software Specification
+
+As shown in Table 3.2, the proponents used Windows 11 Home Single Language during development and testing. Visual Studio Code and Cursor were the integrated development environments for both the frontend and the backend. Figma was used for UI/UX design and workflow visualization. React and Tailwind CSS were used to build the responsive interfaces, such as dashboards, forms, and maps, and Vite was used to build the frontend for production. Node.js with Express was used for the API, the business rules, automated verification, and other server-side operations. Google Firebase provides the database (Cloud Firestore), user authentication (Firebase Authentication), and file storage (Cloud Storage). Leaflet, with MapTiler and OpenStreetMap map tiles, displays interactive, zoomable maps and location markers. Recharts was used to build the charts of the analytics dashboard. Git and GitHub were used to manage changes to the source code. ChatGPT and Claude were used as development assistance tools for debugging, code generation, and documentation.
+
+3.1.3 Service Specification
+
+The service specification describes the external services required for system development and deployment. These services ensure the accessibility, connectivity, and online availability of the system.
+
+  ---------------------------------------------------------------------------
+  Particular                                   Recommended Requirements
+  -------------------------------------------- ------------------------------
+  Internet Connection                          PLDT
+
+  AI Tools Subscription                        ChatGPT, Claude
+
+  Frontend Hosting                             Vercel
+
+  Backend Hosting                              Render
+
+  Database, Authentication, and File Storage   Google Firebase
+
+  E-mail Delivery                              Resend
+
+  Map Tiles                                    MapTiler, OpenStreetMap
+  ---------------------------------------------------------------------------
+
+  : Table 3.3: Service Specification
+
+Internet Connection (PLDT). Selected as the primary internet service provider due to its stable connectivity, which is essential for cloud-based development and testing. AI Tools Subscription. ChatGPT and Claude were used as development support tools for documentation assistance, debugging, and system improvement. Frontend Hosting (Vercel). Used to deploy the web interface of the system. Backend Hosting (Render). A cloud platform as a service (PaaS) used to deploy the Node.js API directly from its Git repository. Google Firebase. Provides the database, authentication, and private file storage. Resend. Delivers the account verification e-mails. MapTiler and OpenStreetMap. Provide the map images displayed by Leaflet.
+
+3.2 User’s System Specification Requirements
+
+This section presents the minimum and recommended system requirements for end users. These specifications are based on the performance needs of web-based systems that involve geo-tagging, map-based visualization, photo uploads, and dashboard analytics. The system runs in a web browser and requires stable internet connectivity for map loading, image uploads, and dashboard rendering.
+
+  ---------------------------------------------------------------------------------------------------------------------
+  Particular            Minimum                                      Recommended
+  --------------------- -------------------------------------------- --------------------------------------------------
+  Processor             Intel Core i3 / AMD Ryzen 3                  Intel Core i5 / AMD Ryzen 5
+
+  RAM                   4 GB                                         8 GB or more
+
+  Storage               128 GB SSD / 500 GB HDD                      256 GB SSD
+
+  Operating System      Windows 10 / Linux Ubuntu                    Windows 11
+
+  Internet Connection   5 Mbps                                       25 Mbps or higher
+
+  Peripherals           Monitor, keyboard, mouse, printer, AVR/UPS   Monitor, keyboard, mouse, printer, AVR/UPS
+
+  Web Browser           Current Google Chrome or Mozilla Firefox     Current Google Chrome, Microsoft Edge, or Safari
+
+  Mobile Device         Android 8.0 with built-in GPS                Android 11 with A-GPS, or iOS 15
+  ---------------------------------------------------------------------------------------------------------------------
+
+  : Table 3.4: User’s System Specification Requirements
+
+Table 3.4 shows that users need at least an Intel Core i3 or AMD Ryzen 3 computer with 4 GB of RAM and 128 GB of storage. A 5 Mbps internet connection is the minimum requirement, while 25 Mbps is recommended for smoother map loading and photo uploads. Peripherals such as a monitor, keyboard, mouse, printer, and AVR/UPS are needed for documentation and administrative tasks. Windows 10 or Linux Ubuntu is the minimum operating system, while Windows 11 is recommended. A current version of a modern browser is required. For field use, an Android 8.0 phone with built-in GPS is the minimum, while Android 11 or iOS 15 is recommended for better GPS accuracy and camera support.
+
+3.3 Technical Terms
+
+The following terms are defined to clarify the key concepts used in the study:
+
+Web-Based System refers to an application that users access through a web browser over an internet connection, without installing it on their devices. In this study, it refers to the system used by MENRO personnel and participants on computers and mobile phones.
+
+Geo-Tagging is the process of attaching location information, such as latitude and longitude, to digital content like photographs [3]. In this study, it is used to confirm where tree planting and monitoring activities took place.
+
+Geographic Information System (GIS) is a system for collecting, storing, and displaying location-based data, which is useful for mapping and monitoring environmental activities [11].
+
+Global Positioning System (GPS) is a satellite-based system that provides location data. It is used by mobile devices to geo-tag photographs and to determine the position of users in the field [10].
+
+Seedling Inventory and Request Management refers to the recording, tracking, approval, and release of seedling stock and requests within MENRO operations.
+
+Geo-Tagged Planting Verification refers to the submission and checking of planting reports using geo-tagged photographs, GPS coordinates, and timestamps to support transparency and accountability.
+
+Automated Geo-Tagged Planting Verification refers to the rule-based validation of submitted photographs through metadata extraction, GPS validation against the boundary of Bulan and the planting site, timestamp verification, and duplicate image hashing, followed by review by MENRO personnel.
+
+Tree Survival Monitoring and Survival Rate refer to the periodic recording of the condition of planted trees during the two-year monitoring period. In this study, the survival rate is the number of healthy and damaged trees divided by the number of trees planted, expressed as a percentage.
+
+Environmental Monitoring, Reporting, and Map-Based Visualization refer to the presentation of environmental data through dashboards, reports, and digital maps to support monitoring, verification, and decision-making.
+
+Image Hashing refers to generating a unique digital fingerprint (SHA-256) of an uploaded image to detect duplicate or reused photographs.
+
+Metadata refers to information embedded in a photograph, such as GPS location, date, and time. The system extracts this data to verify when and where a tree was planted or monitored.
+
+Leaflet and OpenStreetMap refer to the open-source mapping library and the open geographic map data used to display interactive locations [22], [23].
+
+Firebase is Google’s cloud platform used for authentication, database management, and file storage [24].
+
+ISO/IEC 25010 Software Quality Model is an international standard used to evaluate software quality, including functional suitability, usability, performance efficiency, and security [20].
+
+4 Design and Methodologies
+
+This chapter discusses the procedures, methodologies, techniques, and tools used in the development of the Web-Based Geo-Tagged Reforestation Monitoring System. Documentation aids such as diagrams, figures, and tables were used to explain the system architecture, the flow of data, the interaction of users with the system, and the structure of the stored records.
+
+4.1 Concept
+
+The concept of the project is a web-based platform that replaces the paper forms and logbooks of the Municipal Environment and Natural Resources Office (MENRO) of Bulan, Sorsogon with one centralized system for seedling requests, seedling release, planting documentation, survival monitoring, analytics, and reports. The system accepts geo-tagged photographs as planting and monitoring evidence and checks them automatically through metadata extraction, GPS and site-boundary validation, timestamp verification, and duplicate-image hashing before MENRO personnel review them.
+
+[]
+
+Figure 4.1 shows the general view of the architecture that defines the structure of the system. There are four kinds of users: the MENRO Administrator, MENRO Staff, Participants, and Guest Planters who join a planting event through an invitation link. All of them use a desktop or mobile web browser; no separate mobile application is installed. When a participant captures planting or monitoring evidence, the device camera records the photograph while the device’s GPS receiver obtains the location fix from GPS satellites.
+
+The end-user devices connect to the system through the Internet over HTTPS. The system follows a three-layer (three-tier) structure hosted in the cloud. The Presentation Layer is a React 19 single-page application built with Vite and styled with Tailwind CSS. It is hosted on Vercel and provides separate pages for each role, interactive maps through Leaflet with MapTiler and OpenStreetMap tiles, and dashboards built with Recharts. Users sign in through the Firebase Web SDK using an e-mail and password or a Google account.
+
+The Application Layer is a REST API developed in Node.js with Express 5 and hosted on Render. Every request passes through security middleware (Helmet security headers, CORS rules, rate limiting, Firebase ID-token verification, and role authorization) before reaching the service that handles it. The services carry out the business rules of the system: seedling requests, inventory, distribution, planting sites, events, planting reports, survival monitoring, analytics, PDF report generation, and notifications. The evidence-verification services read the photo metadata, check that the GPS position falls inside Bulan and inside the registered planting-site boundary, compare the capture time with the planting date, and compute a SHA-256 hash of each image to detect reused photographs. Background workers send reminders when monitoring is due and when planting events are near. Verification e-mails are delivered through the Resend e-mail API.
+
+The Data Layer uses Google Firebase and is accessed only by the application layer through the Firebase Admin SDK. Firebase Authentication manages user identities and ID tokens, Cloud Firestore stores the operational records, and Cloud Storage keeps the private planting and monitoring photographs and the uploaded request letters. Because the presentation layer never reads the database directly, every read and write is checked against the user’s role on the server. If one layer fails, the others remain separate and can be redeployed independently.
+
+4.2 Analysis and Design
+
+Analysis focuses on understanding the problems and requirements of MENRO, while design translates these requirements into a structured solution. The study followed an Object-Oriented Analysis and Design (OOAD) approach supported by Unified Modeling Language (UML) diagrams and structured Data Flow Diagrams (DFD). The diagrams in this section were drawn from the implemented system so that they describe what the system actually does.
+
+A Data Flow Diagram (DFD) is a graphical depiction of the movement of data within a system. It uses standardized symbols to represent external entities, processes, data stores, and data flows [25]. The diagrams in this study use the Gane and Sarson notation.
+
+[]
+
+Figure 4.2 presents the Level 0 Data Flow Diagram, which shows the whole system as a single process at the center. Four user entities exchange data with it. Participants send registration and profile details, seedling requests with their request letters and valid identification, planting reports, and monitoring photographs, and receive request status, schedules, verification results, monitoring due dates, guest invitation links, and notifications. Guest Planters send their join details and contribution photographs and receive event details and the status of their submissions. MENRO Staff send inventory records, planting sites and events, request reviews and releases, and report and monitoring reviews, and receive work queues, verification logs, the analytics dashboard, and PDF reports. The MENRO Administrator sends approval decisions and user-role changes and receives reviewed requests, protected identification details, dashboards, reports, and the list of registered users. Three external services also exchange data with the system: Firebase Authentication verifies identities, the Resend e-mail service delivers verification e-mails, and the map tile service (MapTiler and OpenStreetMap) supplies the map images.
+
+[]
+
+[]
+
+Figures 4.3 and 4.4 present the Level 1 Data Flow Diagram, which breaks the system into nine processes. To keep the data flows from crossing, each process is drawn on its own row with the entities on the left and the data stores it reads and writes on the right; entities and data stores are repeated where needed, and processes share data only through the data stores.
+
+Process 1.0, Manage Accounts and Authentication, registers participants, verifies e-mail addresses, and lets the Administrator change user roles and account status, using the Users data store (D1). Process 2.0, Manage Seedling Inventory, lets MENRO Staff record species and stock and shows participants the seedlings available for request (D2). Process 3.0, Process Seedling Requests, receives the participant’s request, request letter, and valid identification, lets MENRO Staff review or return it and propose a coordinated schedule, and lets the Administrator approve or reject it. On approval it reserves stock, registers a proposed planting site, and creates a request-linked planting event and guest invitation (D2, D3, D4, D6, D7). Process 4.0, Release Seedlings, records the actual release, deducts stock, and keeps the distribution history, including late-release rescheduling (D2, D3, D5). Process 5.0, Manage Planting Sites and Events, maintains site boundaries, the event calendar, participants, and guest invitations (D6, D7).
+
+Process 6.0, Verify Planting Reports, receives planting reports from participants and contributions from guest planters, reads the event allocation and the site boundary, stores the photographs and their SHA-256 hashes, records automated checks in the verification log, and receives the accept or reject decision of MENRO personnel (D6 to D10). Process 7.0, Monitor Tree Survival, receives monitoring observations from participants, computes the survival rate, and passes each observation through Staff review and Administrator approval (D8, D9, D11). Process 8.0, Generate Analytics and Reports, reads distribution, planting, and monitoring records to produce the dashboard, map, and PDF reports (D5, D8, D11, D12). Process 9.0, Send Notifications, informs users of request status changes, upcoming events, and monitoring due dates (D3, D7, D11, D13).
+
+After the movement of data was defined, the interactions of each user with the system were modeled using use case diagrams. A Use Case Diagram is a high-level behavioral diagram of UML that represents the interactions between users (actors), the system, and the use cases (functions or goals) that the actors want to accomplish [26]. The rectangle is the system boundary, each oval is a use case, and a solid line (association) shows that an actor can perform it. A dashed arrow labeled include shows behavior that is always part of another use case, while a dashed arrow labeled extend shows optional behavior added to a base use case. The use case diagrams of the system are as follows:
+
+[]
+
+Figure 4.5 shows the main functions of the system and the actors who use them. Participants manage their accounts, request seedlings, join planting events, submit planting reports with photo evidence, and submit survival monitoring observations. Guest Planters only join events and submit contribution evidence through an invitation link, without creating an account. MENRO Staff carry out the operational tasks: managing inventory, reviewing and releasing requests, managing sites and events, and reviewing planting reports and monitoring observations. The MENRO Administrator holds the final decisions, namely approving or rejecting seedling requests and monitoring observations and managing user roles and account status. Staff and the Administrator share the analytics dashboard, map visualization, PDF reports, and the list of registered users.
+
+[]
+
+Figure 4.6 shows account and access functions. Registration always includes e-mail verification, while signing in with a Google account extends the normal sign-in. All registered users can reset their password, update their profile, view notifications, and search records. Only the Administrator can change a user’s role and account status.
+
+[]
+
+Figure 4.7 shows the seedling request workflow. Submitting a request includes uploading the request letter and a valid identification and selecting a registered planting site or proposing a new one. MENRO Staff review the request and may return it for revision, propose a coordinated schedule that the participant must confirm, release the seedlings, and handle late-release rescheduling. Approval belongs to the Administrator, who may view the protected identification and whose approval always creates the request-linked planting event.
+
+[]
+
+Figure 4.8 shows how planting sites and events are managed. Staff and the Administrator register planting sites with their location and boundary, manage events, mark them as completed, and view participants. Participants view the event calendar, join events, and share the guest invitation link, which guest planters use to join the event.
+
+[]
+
+Figure 4.9 shows the planting report functions. Every submission includes the automated validation of photo evidence, and the participant may use the system’s secure camera instead of uploading an original geo-tagged photo. MENRO personnel review each submission with the help of the verification logs and the evidence location map, and may reject it with a reason so the participant can resubmit.
+
+[]
+
+Figure 4.10 shows the survival monitoring functions. Participants receive monitoring-due reminders and submit observations of healthy, damaged, and dead trees with a geo-tagged photograph; each submission includes photo validation and the computation of the survival rate and tree condition. MENRO Staff review observations and may return them for correction, and the Administrator approves or rejects them.
+
+[]
+
+Figure 4.11 shows the analytics and reporting functions available to Staff and the Administrator: the analytics dashboard with optional filters, the map visualization of planting sites, and the generation and download of PDF reports.
+
+To show the order of the actions behind these use cases, activity diagrams were prepared. An activity diagram is a type of UML diagram that illustrates the sequence of activities in a system, similar to a flowchart, and is used to model workflows and business processes [27]. Each column (swimlane) is the role that performs the step, a rounded rectangle is an activity, a diamond is a decision, the filled circle is the start, and the circled dot is the end.
+
+[]
+
+Figure 4.12 presents the seedling request workflow. The participant fills out the request with the species, quantity, planting site, schedule, request letter, and valid identification. The system validates the details, the match between the participant’s barangay and the planting site, and the available stock; invalid requests are returned to the participant with the errors shown. A valid request is saved as Pending and MENRO Staff are notified. Staff review the request and either return it for revision, after which the participant resubmits it, or accept it. If the requested schedule cannot be followed, Staff propose a coordinated release and planting schedule that the participant must confirm before the request is marked Reviewed. The Administrator then evaluates the reviewed request. A rejected request ends with a notification to the participant. On approval, the system registers the proposed planting site, creates the request-linked planting event, reserves the stock, and issues the guest invitation link. If the seedlings are not ready on the scheduled date, Staff record a late-release conflict, the participant proposes a new release date, and Staff approve it. Staff then release the exact quantities, and the system records the distribution, deducts the stock, and sets the request to Released.
+
+[]
+
+Figure 4.13 presents the planting report workflow. After planting the released seedlings at the scheduled event, the participant or guest planter captures a photograph with the secure in-app camera or selects an original geo-tagged photograph and submits the contribution for each species. The system extracts the GPS coordinates and capture time and checks the image format, whether the location falls inside Bulan and the planting-site boundary, whether the capture time matches the planting date, and whether the image was already used. Evidence that fails these checks is returned so the photograph can be replaced. Accepted evidence receives an automated status of Verified or Needs Review with the reasons flagged, a verification log is written, and Staff are notified. MENRO personnel review the submission, its photographs, the evidence location map, and the verification log, and either accept it or reject it with a reason. Once all released seedlings are reported, the participant finalizes the planting report and the system marks it Completed and opens a two-year survival monitoring period.
+
+[]
+
+Figure 4.14 presents the survival monitoring workflow. The system opens the monitoring lifecycle from the completed planting report, sets the first due date, and notifies the participant. The participant inspects the planted trees and records the number of healthy, damaged, and dead trees with a geo-tagged photograph. The system validates that the counts add up, that the date is valid, that the photo location matches the site, and that the photograph is not a duplicate. It then computes the survival rate, which is the number of healthy and damaged trees divided by the number of trees planted, and the tree condition, and saves the observation as Pending Review. MENRO Staff review the observation and either return it for correction or forward it to the Administrator, who approves or rejects it. An approved observation updates the survival rate, condition, and next due date. The cycle repeats until the two-year monitoring period ends, after which monitoring is marked Completed.
+
+To define how the records behind these workflows are organized, an Entity-Relationship Diagram (ERD) was prepared.
+
+[]
+
+Figure 4.15 presents the main collections stored in Cloud Firestore and their relationships using crow’s-foot notation. Because Firestore is a document database, a foreign key (FK) is a field that stores the identifier of another document, and lists such as the requested items, photographs, and monitoring observations are embedded inside their parent document. The User entity stores each account and its role and is linked to the requests, planting reports, notifications, and generated reports of that user. A Seedling Request references the participant and the requested Seedling Inventory items, keeps its protected identification in a separate encrypted Request Identification record that only the Administrator can open, is released as one Distribution, and creates one Planting Event. Each Planting Event is hosted at a Planting Site, has Event Participants (registered or guest), and may share one Event Invitation. A Planting Report belongs to an event and contains one or more Planting Contributions, each of which may be secured by an Evidence Capture Session from the in-app camera. Every review action on a report is written to the Verification Log. A completed Planting Report is monitored by one Monitoring Record, which holds the history of observations and the survival rate. Technical collections such as image hashes, upload quotas, counters, and audit logs are not shown.
+
+4.2.1 Requirement Analysis
+
+Requirement analysis is the process of identifying, gathering, analyzing, and documenting the requirements of a software system. In this study, a baseline assessment of the existing processes of MENRO Bulan, covering seedling distribution, report verification, and tree monitoring, was carried out through interviews with MENRO personnel [4], [5]. The gathered information was used to define the system requirements, which are divided into functional and non-functional requirements.
+
+4.2.2 Functional Requirements
+
+The functional requirements describe the tasks the system performs. They are based on the objectives of the study and on the modules of the developed system.
+
+  ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+  Task Requirements                                                                                                                                                                                                                          Task Reference
+  ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ ---------------------------------------------------
+  The system provides registration with e-mail verification, sign-in with e-mail or Google account, password reset, and role-based access for the Administrator, Staff, and Participants.                                                    Authentication and Access Control
+
+  The system lets MENRO Staff record seedling species and stock, add stock, archive and restore items, and shows the current, reserved, and available quantities.                                                                            Seedling Inventory and Distribution Module
+
+  The system lets participants submit seedling requests with a request letter and valid identification, lets Staff review, return, and coordinate schedules, and lets the Administrator approve or reject requests.                          Seedling Inventory and Distribution Module
+
+  The system records each seedling release, deducts released stock automatically, and supports late-release rescheduling.                                                                                                                    Seedling Inventory and Distribution Module
+
+  The system lets participants and guest planters submit planting contributions with geo-tagged photographs or secure in-app camera captures, and verifies the GPS location, site boundary, timestamp, and duplicate images automatically.   Automated Geo-Tagged Planting Verification Module
+
+  The system lets MENRO personnel accept or reject planting submissions with reasons and keeps a verification log of every decision.                                                                                                         Automated Geo-Tagged Planting Verification Module
+
+  The system opens a two-year monitoring period for each completed planting report, schedules monitoring dates, accepts monitoring observations with geo-tagged photographs, and computes the survival rate.                                 Tree Survival Monitoring Module
+
+  The system routes each monitoring observation through Staff review and Administrator approval.                                                                                                                                             Tree Survival Monitoring Module
+
+  The system provides a dashboard of distribution, planting, verification, and survival figures and a map of planting sites and evidence locations.                                                                                          Analytics and Visualization Module
+
+  The system generates and downloads PDF reports for seedling distribution, planting activity, tree monitoring, participants, event participation, and monthly and annual summaries.                                                         Reporting and Compliance Module
+
+  The system lets Staff and the Administrator manage planting sites and events, shows an event calendar, supports registered and guest participants, and sends notifications and reminders.                                                  Event Scheduling and Coordination Module
+  ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+  : Table 4.1: Functional Requirements
+
+4.2.3 Non-Functional Requirements
+
+The non-functional requirements describe the quality expected of the system. They were established from the objectives of the study and are referenced to the ISO/IEC 25010 software product quality model [20].
+
+  ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+  Task Requirements                                                                                                                                                                                                            Task Reference
+  ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- -----------------------------------------
+  All modules (inventory and distribution, planting verification, survival monitoring, analytics, reports, and scheduling) operate completely and correctly according to MENRO’s workflow.                                     Functional Suitability
+
+  The interface is easy to learn and operate for MENRO personnel and participants with different levels of technical knowledge, on both desktop and mobile browsers.                                                           Usability (Interaction Capability)
+
+  Pages, dashboards, maps, and report submissions respond within an acceptable time under normal network conditions, and concurrent uploads are limited so the server stays responsive.                                        Performance Efficiency
+
+  Every API request is authenticated with a Firebase ID token and authorized by role; uploaded evidence and identification documents are private; sensitive identification numbers are encrypted; requests are rate-limited.   Security
+
+  Evidence is checked through metadata extraction, GPS validation within Bulan and the site boundary (20-meter tolerance), timestamp validation, and SHA-256 duplicate detection, and every review decision is logged.         Security (Integrity and Accountability)
+  ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+  : Table 4.2: Non-Functional Requirements
+
+4.3 Development Model
+
+The system was developed using the Rapid Application Development (RAD) methodology, which builds the system through repeated cycles of prototyping, testing, and refinement [19]. Because this approach allowed MENRO personnel to give feedback continuously, the proponents were able to adjust the system to fit the actual workflow of the office.
+
+[]
+
+Requirements Planning. This phase identified the scope, the operational needs, the existing problems, and the objectives of the system. Through interviews and discussions with MENRO personnel, the proponents learned how requests, releases, planting, and monitoring were recorded on paper and where the gaps were. These findings determined the modules of the system.
+
+User Design. This phase produced working prototypes, interface designs, and UML diagrams that were shown to MENRO for feedback. Features were added, changed, or removed based on the comments received, and the designs were revised in repeated cycles.
+
+Construction. This phase turned the approved prototypes into the working system: the React frontend, the Express backend, the Firebase integration, the geo-tagging and verification functions, monitoring, analytics, and reports. Each module was tested and refined as it was built.
+
+Cutover. This phase covers deployment to the production environment, final testing, user evaluation, documentation, and turnover to MENRO. After deployment, the system is observed so that remaining issues can be corrected.
+
+4.4 Development Approach
+
+The system followed an iterative development approach under the RAD model. The work was divided into functional modules (authentication, seedling inventory and requests, distribution, sites and events, planting verification, survival monitoring, analytics, and reports) that were developed and refined in short cycles. The approach is top-down: the overall requirements and major modules were identified first, and the smaller components were then developed, tested individually, and integrated. Within the code, each module is separated into routes, controllers, and services, so a module could be changed and tested without affecting the others.
+
+4.5 Software Development Tools
+
+The following programming languages, frameworks, libraries, and services were used to develop the system.
+
+4.5.1 Frontend Development
+
+React.js 19. An open-source JavaScript library for building user interfaces from reusable components [28]. It was used for the dashboards, forms, maps, and reports of every role. Vite. A build tool that bundles the frontend for production. Tailwind CSS 4. A utility-first CSS framework used for responsive styling. React Router 7. Used for role-based page navigation. Leaflet 1.9 and React-Leaflet. An open-source mapping library [22] used with MapTiler and OpenStreetMap [23] tiles to display planting sites, boundaries, and evidence locations. Recharts 3.8. Used for the charts of the analytics dashboard. exifr. Used to read photo metadata in the browser before upload.
+
+4.5.2 Backend Development
+
+Node.js and Express 5. The JavaScript runtime [29] and web framework [30] of the REST API that carries out the business rules, verification, and report generation. Firebase Admin SDK. Used by the backend [24] to access Cloud Firestore, Cloud Storage, and Firebase Authentication. Cloud Firestore. The document database that stores all operational records. Firebase Authentication. Manages e-mail/password and Google sign-in and issues the ID tokens checked by the API. Cloud Storage for Firebase. Stores the private photographs and request letters. exifr and sharp. Used to extract GPS and timestamp metadata and to validate images. Helmet, CORS, and express-rate-limit. Used to secure the API. JavaScript. The programming language of both the frontend and the backend.
+
+4.5.3 Version Control System
+
+Git and GitHub. Git [31] was used to track changes to the source code, with separate branches for features and fixes, and GitHub hosted the repositories of the frontend and backend for collaboration, review, and backup.
+
+4.6 Schedule and Timeline
+
+The project schedule from February to November 2026 is presented in the Gantt chart in Figure 4.17. It follows the RAD model, so the activities of the phases overlap instead of following a strict sequence. The Requirements Planning phase covered title approval, client coordination, interviews, requirements analysis, and Chapters 1 to 3. The User Design phase covered the UML diagrams, wireframes, and two prototype iterations with MENRO feedback. The Construction phase covered the database, authentication, and infrastructure, the core modules, planting verification, survival monitoring, analytics and reports, iterative testing, and Chapters 4 and 5. The Cutover phase covers deployment readiness, user acceptance testing, system evaluation, final documentation, and turnover.
+
+[]
+
+4.7 Responsibilities
+
+To keep the work organized, specific roles were assigned to each of the five (5) proponents.
+
+Althea Mera M. Lascota. Project Leader, who coordinates the team, distributes the tasks, and makes sure the project goals are achieved on schedule.
+
+Maxene D. Pereira. System Analyst, who analyzes the requirements of MENRO, designs the solution, and makes sure the system meets the needs of the users.
+
+Kyla G. Chua. Software Engineer, who designs, develops, and implements the system and works with the team to meet the defined specifications.
+
+Corine E. Diño. Technical Writer, who prepares, reviews, and maintains the manuscript and technical documentation.
+
+Nash Aron E. Rioflorido. QA Specialist and Tester, who performs tests, reports errors, and checks that the system meets the required standards.
+
+4.8 Budget and Cost Management
+
+Cost management is the process of estimating, allocating, monitoring, and controlling project expenses so that the project stays within its budget.
+
+4.8.1 Proponent’s Budget and Cost Management
+
+Table 4.3 presents the materials and supplies for printing and storing the manuscript and project files.
+
++---------------------------+------------------+----------------+--------------+
+| Item Name                 | Quantity         | Unit Price     | Total Amount |
++:==========================+:=================+===============:+=============:+
+| Short Bond Paper          | 3 reams          | Php 200.00     | Php 600.00   |
++---------------------------+------------------+----------------+--------------+
+| Ink (Epson L3110 Ink 003) | 1 set (4 pieces) | Php 1,000.00   | Php 1,000.00 |
++---------------------------+------------------+----------------+--------------+
+| White Folder (Short)      | 10 pieces        | Php 6.00       | Php 60.00    |
++---------------------------+------------------+----------------+--------------+
+| Stapler                   | 1 piece          | Php 79.00      | Php 79.00    |
++---------------------------+------------------+----------------+--------------+
+| Flash Drive (16 GB)       | 1 piece          | Php 600.00     | Php 600.00   |
++---------------------------+------------------+----------------+--------------+
+| Total Amount                                                  | Php 2,339.00 |
++---------------------------------------------------------------+--------------+
+
+: Table 4.3: Materials and Supplies
+
+Table 4.4 presents the service expenses incurred during development. [TO FILL: confirm amounts; add Render, Vercel, and Firebase (Blaze) charges if any were paid.]
+
++----------------+----------------+----------------+---------------+
+| Service        | Duration       | Price          | Total Amount  |
++:===============+:===============+===============:+==============:+
+| Internet       | 3 months       | Php 1,800.00   | Php 5,400.00  |
++----------------+----------------+----------------+---------------+
+| ChatGPT        | 3 months       | Php 476.51     | Php 1,429.53  |
++----------------+----------------+----------------+---------------+
+| Claude         | 1 month        | Php 1,300.00   | Php 1,300.00  |
++----------------+----------------+----------------+---------------+
+| Firebase       | 1 month        | Php 1,900.00   | Php 1,900.00  |
++----------------+----------------+----------------+---------------+
+| Total Amount                                     | Php 10,029.53 |
++--------------------------------------------------+---------------+
+
+: Table 4.4: Service Expenses
+
+In total, the estimated cost of the project is Php 12,368.53, consisting of Php 2,339.00 for materials and Php 10,029.53 for services. This amount excludes personal expenses of the proponents such as transportation and meals. The project was funded by the combined contributions of the proponents.
+
+4.9 Verification and Validation
+
+Verification and validation were conducted to make sure that the system was built according to its specified requirements and that it meets the needs of MENRO personnel and participants.
+
+4.9.1 Verification
+
+Verification determines whether the system complies with its specified requirements. Each module was verified as it was built through code review, debugging, automated unit and integration tests run with the Node.js test runner, API testing with Postman, and tests against the Firebase Local Emulator Suite. Frontend workflows were checked with Playwright end-to-end tests and production builds. Prototypes and walkthroughs were also presented to MENRO personnel, the adviser, and the panelists to confirm that the implemented features follow MENRO’s operations.
+
+4.9.2 Validation
+
+Validation determines whether the completed system satisfies its users. The system will be evaluated using a questionnaire based on the ISO/IEC 25010 software product quality model, focusing on Functional Suitability, Usability, Performance Efficiency, and Security, as stated in the objectives of the study. [TO FILL: number and groups of respondents, e.g., MENRO Administrator and Staff, participants, and IT experts.] Respondents will perform actual tasks in the system, such as submitting a seedling request, submitting a planting report with geo-tagged photographs, reviewing submissions, viewing the map and dashboard, and generating a report, before answering the questionnaire using a five-point Likert scale.
+
+  -----------------------------------------------------------------
+         Rating             Mean Range      Verbal Interpretation
+  -------------------- -------------------- -----------------------
+           5               4.21 – 5.00      Excellent
+
+           4               3.41 – 4.20      Very Good
+
+           3               2.61 – 3.40      Good
+
+           2               1.81 – 2.60      Fair
+
+           1               1.00 – 1.80      Poor
+  -----------------------------------------------------------------
+
+  : Table 4.5: Likert Scale
+
+The sub-characteristics evaluated under each quality characteristic are described in Tables 4.6 to 4.9.
+
+  ---------------------------------------------------------------------------------------------------------------------------------------------------------------
+  Sub-characteristic             Description
+  ------------------------------ --------------------------------------------------------------------------------------------------------------------------------
+  Functional Completeness        The system provides all the functions needed to manage seedling requests, releases, planting reports, monitoring, and reports.
+
+  Functional Correctness         The system computes stock, survival rates, and verification results correctly.
+
+  Functional Appropriateness     The functions of the system make MENRO’s tasks easier to accomplish than the manual process.
+  ---------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+  : Table 4.6: Functional Suitability Characteristic
+
+  ----------------------------------------------------------------------------------------------------------------------------------
+  Sub-characteristic                Description
+  --------------------------------- ------------------------------------------------------------------------------------------------
+  Appropriateness Recognizability   Users can tell whether the system fits their needs.
+
+  Learnability                      Users can learn to use the system easily.
+
+  Operability                       The system is easy to operate and control.
+
+  User Error Protection             The system prevents and explains user errors, such as invalid photographs or incomplete forms.
+
+  User Interface Aesthetics         The interface is pleasing and consistent.
+  ----------------------------------------------------------------------------------------------------------------------------------
+
+  : Table 4.7: Usability Characteristic
+
+  --------------------------------------------------------------------------------------------------------------------
+  Sub-characteristic             Description
+  ------------------------------ -------------------------------------------------------------------------------------
+  Time Behavior                  Pages, maps, dashboards, and submissions respond without noticeable delay.
+
+  Resource Utilization           The system works well on ordinary desktop computers and mobile phones.
+
+  Capacity                       The system handles several users and uploads at the same time without slowing down.
+  --------------------------------------------------------------------------------------------------------------------
+
+  : Table 4.8: Performance Efficiency Characteristic
+
+  --------------------------------------------------------------------------------------------------------------------------------
+  Sub-characteristic             Description
+  ------------------------------ -------------------------------------------------------------------------------------------------
+  Confidentiality                Users can access only the records and functions allowed for their role.
+
+  Integrity                      The system prevents falsified, reused, or altered evidence and unauthorized changes to records.
+
+  Accountability                 The actions of each user, such as approvals and rejections, are recorded and traceable.
+
+  Authenticity                   The system verifies the identity of users before giving access.
+  --------------------------------------------------------------------------------------------------------------------------------
+
+  : Table 4.9: Security Characteristic
+
+4.10 Testing
+
+Testing determines whether the system functions according to its requirements before it is used by MENRO. Unit and integration testing were conducted on the backend with the Node.js test runner, covering authentication and role authorization, seedling request workflows, inventory transactions, release rollback, evidence verification (missing GPS, client-supplied coordinates, invalid images, screenshots, site-polygon checks, duplicates), monitoring workflows, guest invitations, and report generation. Emulator testing ran workflows against the Firebase Local Emulator Suite to check database and storage behavior without touching production data. API testing used Postman to check endpoints, responses, and authentication. End-to-end testing used Playwright to check frontend workflows in a browser. Performance testing will use Chrome DevTools to measure page load, map rendering, dashboard generation, and report submission times. Finally, user acceptance testing will be conducted with MENRO personnel and participants before the system evaluation.
+
+5 System Implementation and Development
+
+This chapter discusses the development of the system following the phases of the Rapid Application Development (RAD) model, the testing that was carried out, the evaluation instrument, the features of the developed system, the challenges encountered, and the plan for implementing the system at MENRO.
+
+5.1 Development and Testing
+
+The development of the Web-Based Geo-Tagged Reforestation Monitoring System followed the four phases of the RAD model. The activities and results of each phase are discussed below.
+
+Phase 1. Requirements Planning. Requirements planning is the phase in which the scope, needs, and objectives of the project are identified. In this project, the proponents coordinated with MENRO Bulan after the approval of the capstone title and interviewed MENRO personnel about how seedling requests, releases, planting activities, and monitoring were handled [4], [5]. The interviews showed that requests and releases were recorded in paper forms and logbooks, planting sites had no recorded coordinates, sites were visited only every six months to a year, and requesters were not required to submit proof of planting. From these findings, the proponents defined the six modules of the system and the three user roles, and completed Chapters 1 to 3 of the manuscript.
+
+Phase 2. User Design. User design is the phase in which prototypes are built and refined with the users. The proponents prepared the wireframes in Figma and the UML and data flow diagrams, then built the first working prototype of the authentication, seedling inventory, and seedling request screens. The prototype was presented to MENRO, and its feedback led to changes in the request form (sector-specific requester details, request letter, and valid identification), the review and approval steps, and the planting site selection. A second iteration added planting events, planting reports with photo evidence, and the event calendar, which were again reviewed with MENRO before the design was finalized.
+
+Phase 3. Construction. Construction is the phase in which the approved design is turned into the working system. The frontend (React, Vite, Tailwind CSS, Leaflet, Recharts) and the backend (Node.js, Express, Firebase Admin SDK) were developed in parallel in separate Git repositories. The modules were built and refined incrementally: authentication and role-based access; seedling inventory, requests, and automatic stock deduction with distribution records; planting sites with barangay boundaries and planting events with guest invitations; planting reports with automated geo-tagged verification and the secure in-app camera; survival monitoring with Staff review and Administrator approval; and the analytics dashboard, map visualization, and PDF reports. Each change was tested before it was merged. As of [TO FILL: date of final test run], the backend has 693 automated tests in 62 test files, and all 693 pass. Additional test cases were documented and executed with recorded actual results; samples are shown in Table 5.1.
+
+  -------------------------------------------------------------------------------------------------------------------
+  Test Case       Objective                                                           Type            Result
+  --------------- ------------------------------------------------------------------- --------------- ---------------
+  TC-SYS-001      Frontend production build completes successfully                    System          Passed
+
+  TC-AUTH-003     Profile uses the authenticated user’s UID only                      Integration     Passed
+
+  TC-AUTH-004     Participant can open only their own planting report                 Integration     Passed
+
+  TC-AUTH-007     Rejected report records the reason and the authenticated reviewer   Integration     Passed
+
+  TC-SEC-008      Guest invitation is limited to its owner and event                  Integration     Passed
+
+  TC-SEC-009      Photo without GPS metadata is rejected                              Integration     Passed
+
+  TC-SEC-010      Client-supplied coordinates cannot replace missing photo GPS        Integration     Passed
+
+  TC-SEC-011      Invalid image bytes are rejected                                    Unit            Passed
+
+  TC-SEC-013      Photo location is checked against the registered site boundary      Unit            Passed
+
+  TC-DATA-014     Invalid seedling release leaves inventory and request unchanged     Integration     Passed
+
+  TC-DATA-015     Request with a site in another barangay is rejected                 Integration     Passed
+  -------------------------------------------------------------------------------------------------------------------
+
+  : Table 5.1: Sample Test Cases and Results
+
+Phase 4. Cutover. Cutover is the phase in which the system is deployed, evaluated, and turned over. The frontend was deployed on Vercel and the backend on Render, both connected to the Firebase project. [TO FILL: describe what has been completed at the time of the defense: user acceptance testing with MENRO, the survey evaluation, final revisions, and turnover.]
+
+The evaluation instrument used to measure the quality of the system is a questionnaire based on the ISO/IEC 25010 software product quality model, covering Functional Suitability, Usability, Performance Efficiency, and Security. Each item is rated on a five-point Likert scale, and the weighted mean of each characteristic is interpreted using the scales in Tables 5.2 to 5.5, where a rating of 5 represents the highest level of quality and 1 the lowest.
+
+  -----------------------------------------------------------------
+         Rating             Mean Range      Verbal Interpretation
+  -------------------- -------------------- -----------------------
+           5               4.21 – 5.00      Highly Functional
+
+           4               3.41 – 4.20      Very Functional
+
+           3               2.61 – 3.40      Functional
+
+           2               1.81 – 2.60      Slightly Functional
+
+           1               1.00 – 1.80      Not Functional
+  -----------------------------------------------------------------
+
+  : Table 5.2: Software Quality for Functional Suitability
+
+Table 5.2 presents the mean ranges and verbal interpretations used to evaluate the functional suitability of the system, from Not Functional to Highly Functional. A higher mean indicates that the system provides the functions MENRO needs more completely and correctly.
+
+  -----------------------------------------------------------------
+         Rating             Mean Range      Verbal Interpretation
+  -------------------- -------------------- -----------------------
+           5               4.21 – 5.00      Highly Usable
+
+           4               3.41 – 4.20      Very Usable
+
+           3               2.61 – 3.40      Usable
+
+           2               1.81 – 2.60      Slightly Usable
+
+           1               1.00 – 1.80      Not Usable
+  -----------------------------------------------------------------
+
+  : Table 5.3: Software Quality for Usability
+
+Table 5.3 presents the scale for usability, which refers to how easily and effectively users can learn and operate the system. A higher mean indicates that users found the interface easier to learn, operate, and recover from errors.
+
+  -----------------------------------------------------------------
+         Rating             Mean Range      Verbal Interpretation
+  -------------------- -------------------- -----------------------
+           5               4.21 – 5.00      Highly Efficient
+
+           4               3.41 – 4.20      Very Efficient
+
+           3               2.61 – 3.40      Efficient
+
+           2               1.81 – 2.60      Slightly Efficient
+
+           1               1.00 – 1.80      Not Efficient
+  -----------------------------------------------------------------
+
+  : Table 5.4: Software Quality for Performance Efficiency
+
+Table 5.4 presents the scale for performance efficiency, which refers to how well the system responds and uses resources under normal conditions. A higher mean indicates faster and more stable responses.
+
+  -----------------------------------------------------------------
+         Rating             Mean Range      Verbal Interpretation
+  -------------------- -------------------- -----------------------
+           5               4.21 – 5.00      Highly Secure
+
+           4               3.41 – 4.20      Very Secure
+
+           3               2.61 – 3.40      Secure
+
+           2               1.81 – 2.60      Slightly Secure
+
+           1               1.00 – 1.80      Not Secure
+  -----------------------------------------------------------------
+
+  : Table 5.5: Software Quality for Security
+
+Table 5.5 presents the scale for security, which refers to how well the system protects records and evidence from unauthorized access and falsification. A higher mean indicates that users trust the access controls and verification of the system.
+
+5.2 Features and Functionalities
+
+This section presents the developed system and its interfaces for each user. [TO FILL: insert the screenshots named in each figure; adjust descriptions to match your final screens.]
+
+5.2.1 Common Interfaces
+
+  ------------------------------------------------------------
+           [Screenshot to be inserted: landing-login]
+
+  ------------------------------------------------------------
+
+  : Fig. 5.1: Landing Page and Sign-In Page
+
+Figure 5.1 shows the landing page and the sign-in page. The landing page introduces MENRO Bulan and the reforestation program. On the sign-in page, users enter their registered e-mail and password or continue with their Google account. A Forgot Password link sends a password-reset e-mail. After signing in, each user is taken to the dashboard of their role.
+
+  ------------------------------------------------------------
+          [Screenshot to be inserted: register-verify]
+
+  ------------------------------------------------------------
+
+  : Fig. 5.2: Registration, E-mail Verification, and Complete Profile
+
+Figure 5.2 shows registration. A new participant provides their name, e-mail, password, sector, contact number, and barangay within Bulan, and must agree to the Terms of Service and Privacy Policy. The system sends a verification e-mail, and the account can be used only after the address is verified. Users who register with Google complete the same profile details on the Complete Profile page.
+
+  ------------------------------------------------------------
+       [Screenshot to be inserted: notifications-profile]
+
+  ------------------------------------------------------------
+
+  : Fig. 5.3: Notifications and Profile
+
+Figure 5.3 shows the notification list, which informs users of request updates, upcoming events, and monitoring due dates, and the profile page where users update their details.
+
+5.2.2 Participant Interfaces
+
+  ------------------------------------------------------------
+    [Screenshot to be inserted: participant-request-wizard]
+
+  ------------------------------------------------------------
+
+  : Fig. 5.4: Request Seedlings Wizard
+
+Figure 5.4 shows the Request Seedlings wizard. The participant selects the available species and quantities, chooses a registered planting site in their barangay or proposes a new site on the map, sets the preferred release and planting dates, and uploads the request letter and a valid identification. The identification number is encrypted and can be viewed only by the Administrator.
+
+  ------------------------------------------------------------
+      [Screenshot to be inserted: participant-my-requests]
+
+  ------------------------------------------------------------
+
+  : Fig. 5.5: My Requests
+
+Figure 5.5 shows the My Requests page, where participants track the status of each request (Pending, Returned for Revision, Reviewed, Approved, Rejected, Released), confirm a coordinated schedule proposed by Staff, resubmit a returned request, propose a new release date during late-release rescheduling, and copy the guest invitation link of an approved request.
+
+  ------------------------------------------------------------
+    [Screenshot to be inserted: participant-event-calendar]
+
+  ------------------------------------------------------------
+
+  : Fig. 5.6: Event Calendar and Guest Join Page
+
+Figure 5.6 shows the event calendar, which lists upcoming, ongoing, and completed planting events, and the guest join page that a guest planter opens through the invitation link to join an event without creating an account.
+
+  ------------------------------------------------------------
+    [Screenshot to be inserted: participant-planting-report]
+
+  ------------------------------------------------------------
+
+  : Fig. 5.7: Planting Report Submission and Secure Camera
+
+Figure 5.7 shows the planting report submission. For each species, the participant enters the quantity planted and leftover and attaches either an original geo-tagged photograph or a photograph taken with the secure in-app camera, which records the device location and a one-time capture session. The system immediately rejects photographs without GPS data, photographs taken outside Bulan or the planting site, and photographs already used in another report, and shows the reason. Accepted submissions show their verification status and any flags.
+
+  ------------------------------------------------------------
+      [Screenshot to be inserted: participant-monitoring]
+
+  ------------------------------------------------------------
+
+  : Fig. 5.8: Participant Survival Monitoring
+
+Figure 5.8 shows survival monitoring for participants. Each completed planting report has a two-year monitoring schedule. When monitoring is due, the participant enters the number of healthy, damaged, and dead trees with a geo-tagged photograph; the system computes the survival rate and condition and sends the observation for review. Returned observations can be corrected and resubmitted.
+
+5.2.3 MENRO Staff Interfaces
+
+  ------------------------------------------------------------
+          [Screenshot to be inserted: staff-inventory]
+
+  ------------------------------------------------------------
+
+  : Fig. 5.9: Seedling Inventory
+
+Figure 5.9 shows the seedling inventory, where Staff add species and stock and view the current, reserved, distributed, and available quantities. Low stock is highlighted, and deleted items can be archived and restored.
+
+  ------------------------------------------------------------
+          [Screenshot to be inserted: staff-requests]
+
+  ------------------------------------------------------------
+
+  : Fig. 5.10: Seedling Request Review and Release
+
+Figure 5.10 shows the seedling request queue. Staff open each request, read the request letter, and mark it as reviewed, return it for revision with a reason, or propose a coordinated schedule. For approved requests, Staff release the exact quantities, which records the distribution and deducts the stock automatically, or record a late-release conflict.
+
+  ------------------------------------------------------------
+        [Screenshot to be inserted: staff-sites-events]
+
+  ------------------------------------------------------------
+
+  : Fig. 5.11: Planting Sites and Events
+
+Figure 5.11 shows planting site and event management. Staff register planting sites by placing the location and boundary on the map within the barangay boundaries of Bulan, and create, edit, complete, and archive planting events and view their participants.
+
+  ------------------------------------------------------------
+       [Screenshot to be inserted: staff-planting-review]
+
+  ------------------------------------------------------------
+
+  : Fig. 5.12: Planting Report Review
+
+Figure 5.12 shows the planting report review. Staff see each submission’s photographs, the automated verification result and flags, the evidence location on the map relative to the site boundary, and the verification log, and accept or reject it with a reason.
+
+  ------------------------------------------------------------
+      [Screenshot to be inserted: staff-monitoring-review]
+
+  ------------------------------------------------------------
+
+  : Fig. 5.13: Monitoring Review
+
+Figure 5.13 shows monitoring review, where Staff check each observation and its photograph and either forward it to the Administrator or return it for correction.
+
+5.2.4 Administrator Interfaces
+
+  ------------------------------------------------------------
+          [Screenshot to be inserted: admin-dashboard]
+
+  ------------------------------------------------------------
+
+  : Fig. 5.14: Administrator Dashboard and Reforestation Analytics
+
+Figure 5.14 shows the dashboard and the reforestation analytics, which summarize seedlings distributed, trees planted and accepted, verification results, and survival rates by period, barangay, and site.
+
+  ------------------------------------------------------------
+          [Screenshot to be inserted: admin-approval]
+
+  ------------------------------------------------------------
+
+  : Fig. 5.15: Request Approval with Protected Identification
+
+Figure 5.15 shows the approval of reviewed seedling requests. The Administrator may view the protected identification, and approving a request registers its proposed site, creates the planting event, reserves the stock, and issues the guest invitation link. The Administrator also approves or rejects monitoring observations reviewed by Staff.
+
+  ------------------------------------------------------------
+         [Screenshot to be inserted: admin-map-reports]
+
+  ------------------------------------------------------------
+
+  : Fig. 5.16: Map Visualization and Reports
+
+Figure 5.16 shows the map visualization of planting sites and the reports page, where Staff and the Administrator generate and download PDF reports for seedling distribution, planting activity, tree monitoring, participants, event participation, and monthly and annual periods.
+
+  ------------------------------------------------------------
+            [Screenshot to be inserted: admin-users]
+
+  ------------------------------------------------------------
+
+  : Fig. 5.17: Registered Users
+
+Figure 5.17 shows the registered users page, where the Administrator changes a user’s role and activates or deactivates accounts.
+
+5.3 Challenges and Troubleshooting
+
+The following problems were encountered during development, together with the solutions applied.
+
+1.  Photographs without location data. Many phones remove GPS data from photographs when they are shared through messaging applications, so submitted photos often had no coordinates. The system now rejects such photographs with a clear message, never accepts coordinates typed or sent by the browser in place of photo metadata, and provides a secure in-app camera that records the device location and a one-time capture session.
+
+2.  Reused or falsified evidence. The same photograph could be submitted for different reports. The system computes a SHA-256 hash of every image and rejects duplicates, checks that the capture time is within one day of the planting date and not in the future, and flags photographs whose location is outside the site boundary.
+
+3.  Accurate planting-site boundaries. Checking locations required reliable barangay and site boundaries for Bulan. The proponents prepared and audited the barangay boundary data and applied a 20-meter tolerance for GPS error.
+
+4.  Inventory consistency. Releasing seedlings updates the request, the event, the distribution, and the inventory at the same time. Database transactions and version checks were used so that a failed or conflicting release leaves all records unchanged.
+
+5.  Google sign-in problems. New Google users were initially refused with a "User profile not found" error, and the sign-in popup was blocked in production. A profile bootstrap step and the Complete Profile page were added, and the hosting headers were adjusted to allow the sign-in popup.
+
+6.  Production configuration. The deployed frontend could not reach the API because of cross-origin (CORS) rules and single-page-application routing. The allowed origins and the Vercel routing rules were corrected.
+
+7.  Storage of private evidence. Photographs were first stored on the server’s local disk, which is not permanent on cloud hosting. Evidence storage was moved to Cloud Storage for Firebase with private access, so photographs are served only to authorized users.
+
+8.  Request letter uploads. Requesters submitted letters in different formats. The system was updated to accept and safely validate both PDF and DOCX files.
+
+[TO FILL: add any other challenges the group wants to discuss.]
+
+5.4 Implementation Plan
+
+The implementation of the Web-Based Geo-Tagged Reforestation Monitoring System follows a structured process. The system is deployed online: the frontend is hosted on Vercel, the backend API on Render, and the database, authentication, and file storage on Google Firebase, so MENRO personnel and participants can access it from any browser without installing software. Before turnover, the proponents will (1) configure the production Firebase project, the environment variables, and the allowed web address; (2) create the MENRO Administrator and Staff accounts and encode the initial seedling inventory and planting sites; (3) conduct a hands-on orientation for MENRO personnel on request processing, release, report review, monitoring approval, and report generation, and provide a user manual; (4) conduct user acceptance testing with MENRO and correct the issues found; and (5) turn over the source code repositories, the deployment and maintenance documentation, and the account credentials to MENRO. [TO FILL: domain name, who will pay for hosting after turnover, and the date of turnover.] After turnover, the proponents will monitor the system for a period agreed with MENRO to address remaining issues.
+
+6 Results and Discussion
+
+This chapter presents the results of the evaluation of the developed system and discusses the results of its implementation in relation to the objectives of the study.
+
+6.1 Evaluation Results
+
+The system was evaluated using a questionnaire based on the ISO/IEC 25010 software product quality model, covering Functional Suitability, Usability, Performance Efficiency, and Security. [TO FILL: total number of respondents and their groups, e.g., MENRO Administrator and Staff, participants (barangay officials, students, organization representatives), and IT experts from Sorsogon State University – Bulan Campus.] Respondents first performed actual tasks in the system and then rated each item on a five-point Likert scale. The responses were analyzed using the weighted mean and interpreted using the scales in Chapter 5.
+
+6.1.1 Functional Suitability
+
+Functional suitability is the degree to which the system provides functions that meet the stated needs of MENRO when used under specified conditions. Weighted means of 4.21–5.00 are interpreted as Highly Functional (HF), 3.41–4.20 as Very Functional (VF), 2.61–3.40 as Functional (F), 1.81–2.60 as Slightly Functional (SF), and 1.00–1.80 as Not Functional (NF).
+
++----------------+-----------------------------------------------------------------------------------------------------------------------+--------------+--------------+
+| Item           | Indicator                                                                                                             | WM           | VI           |
++:==============:+:=====================================================================================================================:+:============:+:============:+
+| 1              | The system provides all the functions needed to manage seedling requests, releases, planting reports, and monitoring. | –            | –            |
++----------------+-----------------------------------------------------------------------------------------------------------------------+--------------+--------------+
+| 2              | The system computes inventory quantities and survival rates correctly.                                                | –            | –            |
++----------------+-----------------------------------------------------------------------------------------------------------------------+--------------+--------------+
+| 3              | The automated verification correctly identifies valid and invalid photo evidence.                                     | –            | –            |
++----------------+-----------------------------------------------------------------------------------------------------------------------+--------------+--------------+
+| 4              | The reports and analytics show correct and complete information.                                                      | –            | –            |
++----------------+-----------------------------------------------------------------------------------------------------------------------+--------------+--------------+
+| 5              | The functions of the system make MENRO’s tasks easier than the manual process.                                        | –            | –            |
++----------------+-----------------------------------------------------------------------------------------------------------------------+--------------+--------------+
+| Overall Mean                                                                                                                           | –            | –            |
++----------------------------------------------------------------------------------------------------------------------------------------+--------------+--------------+
+
+: Table 6.1: Functional Suitability of the System
+
+[TO FILL: discussion of Table 6.1 – the overall weighted mean, its interpretation, the highest- and lowest-rated items, and what they mean for MENRO.]
+
+6.1.2 Usability
+
+Usability is the degree to which the system can be used by MENRO personnel and participants to achieve their goals effectively, efficiently, and with satisfaction. Weighted means are interpreted as Highly Usable (HU), Very Usable (VU), Usable (U), Slightly Usable (SU), and Not Usable (NU) using the same mean ranges.
+
++----------------+------------------------------------------------------------------------------------------+--------------+--------------+
+| Item           | Indicator                                                                                | WM           | VI           |
++:==============:+:========================================================================================:+:============:+:============:+
+| 1              | I can tell which functions of the system fit my tasks.                                   | –            | –            |
++----------------+------------------------------------------------------------------------------------------+--------------+--------------+
+| 2              | It is easy to learn how to use the system.                                               | –            | –            |
++----------------+------------------------------------------------------------------------------------------+--------------+--------------+
+| 3              | The forms, buttons, and menus are easy to operate on a computer and a mobile phone.      | –            | –            |
++----------------+------------------------------------------------------------------------------------------+--------------+--------------+
+| 4              | The system clearly explains errors, such as an invalid photograph or an incomplete form. | –            | –            |
++----------------+------------------------------------------------------------------------------------------+--------------+--------------+
+| 5              | The interface is pleasant and consistent.                                                | –            | –            |
++----------------+------------------------------------------------------------------------------------------+--------------+--------------+
+| Overall Mean                                                                                              | –            | –            |
++-----------------------------------------------------------------------------------------------------------+--------------+--------------+
+
+: Table 6.2: Usability of the System
+
+[TO FILL: discussion of Table 6.2.]
+
+6.1.3 Performance Efficiency
+
+Performance efficiency is the performance of the system relative to the resources used under stated conditions. Weighted means are interpreted as Highly Efficient (HE), Very Efficient (VE), Efficient (E), Slightly Efficient (SE), and Not Efficient (NE).
+
++----------------+-------------------------------------------------------------------------+--------------+--------------+
+| Item           | Indicator                                                               | WM           | VI           |
++:==============:+:=======================================================================:+:============:+:============:+
+| 1              | Pages load and respond without noticeable delay.                        | –            | –            |
++----------------+-------------------------------------------------------------------------+--------------+--------------+
+| 2              | Maps and the analytics dashboard display quickly.                       | –            | –            |
++----------------+-------------------------------------------------------------------------+--------------+--------------+
+| 3              | Photo uploads and report submissions finish within an acceptable time.  | –            | –            |
++----------------+-------------------------------------------------------------------------+--------------+--------------+
+| 4              | The system works well on ordinary computers and mobile phones.          | –            | –            |
++----------------+-------------------------------------------------------------------------+--------------+--------------+
+| 5              | The system remains responsive when several users work at the same time. | –            | –            |
++----------------+-------------------------------------------------------------------------+--------------+--------------+
+| Overall Mean                                                                             | –            | –            |
++------------------------------------------------------------------------------------------+--------------+--------------+
+
+: Table 6.3: Performance Efficiency of the System
+
+[TO FILL: discussion of Table 6.3; if Chrome DevTools measurements were taken, add a table of the measured load and response times.]
+
+6.1.4 Security
+
+Security is the degree to which the system protects information and data so that users have access appropriate to their role and evidence cannot be falsified. Weighted means are interpreted as Highly Secure (HS), Very Secure (VS), Secure (S), Slightly Secure (SS), and Not Secure (NS).
+
++----------------+------------------------------------------------------------------------+--------------+--------------+
+| Item           | Indicator                                                              | WM           | VI           |
++:==============:+:======================================================================:+:============:+:============:+
+| 1              | Users can access only the pages and records allowed for their role.    | –            | –            |
++----------------+------------------------------------------------------------------------+--------------+--------------+
+| 2              | The system prevents reused, falsified, or out-of-site photographs.     | –            | –            |
++----------------+------------------------------------------------------------------------+--------------+--------------+
+| 3              | Approvals, rejections, and other decisions are recorded and traceable. | –            | –            |
++----------------+------------------------------------------------------------------------+--------------+--------------+
+| 4              | The system verifies the identity of users before giving access.        | –            | –            |
++----------------+------------------------------------------------------------------------+--------------+--------------+
+| 5              | Personal information and identification documents are protected.       | –            | –            |
++----------------+------------------------------------------------------------------------+--------------+--------------+
+| Overall Mean                                                                            | –            | –            |
++-----------------------------------------------------------------------------------------+--------------+--------------+
+
+: Table 6.4: Security of the System
+
+[TO FILL: discussion of Table 6.4.]
+
+6.1.5 Summary of Evaluation Results
+
+  ---------------------------------------------------------------------
+  Quality Characteristic      Weighted Mean     Verbal Interpretation
+  ------------------------ -------------------- -----------------------
+  Functional Suitability            –           –
+
+  Usability                         –           –
+
+  Performance Efficiency            –           –
+
+  Security                          –           –
+
+  Overall Mean                      –           –
+  ---------------------------------------------------------------------
+
+  : Table 6.5: Overall Evaluation Results
+
+[TO FILL: discussion of Table 6.5 – the overall weighted mean, its interpretation (Excellent, Very Good, Good, Fair, Poor), and the strengths and weaknesses it shows.]
+
+6.2 Implementation Results
+
+The developed system achieved the objectives set in Chapter 1. For the first objective, the baseline assessment of MENRO Bulan identified the problems of the manual process: paper-based requests and releases, planting sites without coordinates, infrequent site visits, and no required proof of planting. For the second objective, these findings were translated into the design presented in Chapter 4, including the architecture, data flow, use case, activity, and entity-relationship diagrams.
+
+For the third objective, all six modules were developed and deployed. The Seedling Inventory and Distribution Module replaces the paper forms and logbooks with online requests, Staff review, Administrator approval, coordinated schedules, and releases that deduct stock automatically. The Automated Geo-Tagged Planting Verification Module checks every photograph for GPS data, location inside Bulan and the planting-site boundary, capture time, and duplication before MENRO review, and records every decision in a verification log. The Tree Survival Monitoring Module schedules monitoring for two years after planting, computes survival rates from the reported tree counts, and passes each observation through Staff review and Administrator approval. The Analytics and Visualization Module summarizes distribution, planting, verification, and survival data in a dashboard and on a map. The Reporting and Compliance Module generates PDF reports by type and period. The Event Scheduling and Coordination Module links approved requests to planting events, provides an event calendar, supports guest planters through invitation links, and sends notifications and reminders. The correctness of these modules was supported by 693 passing automated tests and the documented test cases in Chapter 5.
+
+For the fourth objective, the system was evaluated using the ISO/IEC 25010 questionnaire. [TO FILL: summarize the weighted means of Functional Suitability, Usability, Performance Efficiency, and Security and the overall mean, and state what they imply.]
+
+The results are significant to MENRO because the office can now see in one place how many seedlings were requested and released, how many were reported as planted with verified evidence, and how many survive, instead of computing these figures by hand from separate logbooks. Survival figures are reported by participants and confirmed by MENRO personnel, so they remain estimates that depend on the accuracy of field submissions and on MENRO’s review.
+
+7 Conclusion and Recommendation
+
+This chapter presents the conclusions drawn from the findings of the study and the recommendations for the further improvement of the system.
+
+7.1 Conclusion
+
+Based on the findings of the study, the Web-Based Geo-Tagged Reforestation Monitoring System achieved its objectives, as follows:
+
+1.  The baseline assessment of MENRO Bulan showed that seedling requests and releases were recorded on paper, planting sites had no recorded coordinates, sites were visited only every six months to a year, survival was computed per requester without a standard method, and proof of planting was not required. These findings defined the requirements and the modules of the system.
+
+2.  The system design translated these requirements into a three-layer web architecture with role-based access for the Administrator, Staff, and Participants, together with data flow, use case, activity, and entity-relationship models that guided the development and match the implemented system.
+
+3.  The developed system integrates the six planned modules. Seedling requests, approvals, and releases are now processed online with automatic stock deduction; planting reports are supported by geo-tagged evidence that is checked automatically for location, time, and duplication before MENRO review; survival is monitored for two years after planting through reviewed and approved observations; and dashboards, maps, PDF reports, an event calendar, and notifications support MENRO’s planning and coordination.
+
+4.  The evaluation based on ISO/IEC 25010 showed that the system is [TO FILL: interpretation] with weighted means of [TO FILL] for Functional Suitability, [TO FILL] for Usability, [TO FILL] for Performance Efficiency, and [TO FILL] for Security, and an overall weighted mean of [TO FILL], interpreted as [TO FILL].
+
+7.2 Recommendation
+
+Based on the findings, the limitations of the study, and the suggestions of [TO FILL: panelists, adviser, and MENRO personnel], the following are recommended for the further development of the system:
+
+1.  Implement the permanent-sample monitoring of registered sample trees (individual Tree IDs assessed by MENRO Staff) once MENRO approves the sampling plan and monitoring schedule, so that survival estimates do not depend only on participant-reported counts.
+
+2.  Add offline capture with automatic synchronization so participants and staff can record evidence in planting sites without a stable internet connection.
+
+3.  Develop a dedicated mobile application to improve camera and GPS handling and to allow push notifications.
+
+4.  Add SMS notifications for participants who do not regularly check e-mail or the web system.
+
+5.  Explore image recognition to help confirm that a photograph shows planted seedlings, and satellite or drone imagery to support the monitoring of large planting sites.
+
+6.  Work with the LGU on an ordinance or policy that requires planting reports and monitoring from requesters, so that the system’s records cover all released seedlings.
+
+7.  Extend the analytics with species-level survival trends and comparisons between barangays to support MENRO’s choice of species and sites.
+
+References
+
+[1] Food and Agriculture Organization of the United Nations, Global Forest Resources Assessment 2020: Main Report. Rome, Italy: FAO, 2020.
+
+[2] Republic of the Philippines, “Executive Order No. 26: Declaring an Interdepartmental Convergence Initiative for a National Greening Program,” Feb. 24, 2011.
+
+[3] Department of Environment and Natural Resources, “Documentation on the use of geo-tagged photographs in National Greening Program monitoring.”
+
+[4] K. C. Tan, interview by the researchers, Municipal Environment and Natural Resources Office, Bulan, Sorsogon, Nov. 3, 2026.
+
+[5] M. P. Rosil, interview by the researchers, Municipal Environment and Natural Resources Office, Bulan, Sorsogon, Nov. 3, 2026.
+
+[6] Republic of the Philippines, “Republic Act No. 10173: Data Privacy Act of 2012,” Aug. 15, 2012.
+
+[7] H. B. Albano, “Empowering local government units with open-source tools: Building a dynamic web-based information system,” Journal of Engineering, Computing and Technology, vol. 1, no. 1, 2024. [Online]. Available: https://www.isujournals.ph/index.php/ject/article/download/19/12/137
+
+[8] N. R. Pansit and R. B. Parilla, “Detecting vegetation cover change in reforestation sites from 2013 to 2019 in Central Visayas, Philippines using remotely sensed data,” Mindanao Journal of Science and Technology, vol. 22, no. 1, pp. 149–163, 2024.
+
+[9] D. Fonseca de Carvalho, G. Rodrigues da Costa, B. A. A. Faria Conforto, M. Ferreira Pinto, and M. Ribeiro da Silva, “Automated irrigation management system for tree species seedlings using weighing mini-lysimeters,” iForest – Biogeosciences and Forestry, vol. 17, pp. 222–228, 2024, doi: 10.3832/ifor4409-017.
+
+[10] J. Huang, Y. Guo, X. Li, N. Zhang, J. Jiang, and G. Wang, “Evaluation of positioning accuracy of smartphones under different canopy openness,” Forests, vol. 13, no. 10, Art. no. 1591, 2022, doi: 10.3390/f13101591.
+
+[11] J. Santillan, “Satellite remote sensing and geographic information system technologies for industrial tree plantation mapping and monitoring: A way forward for the sustainable development of the Philippine ITP industry,” 2023. [Online]. Available: https://zenodo.org/records/13736010
+
+[12] Department of Environment and Natural Resources – Forest Management Bureau (DENR-FMB), Validation of Physical Accomplishments (Annex A), Quezon City, Philippines, 2001. [Online]. Available: https://apidb.denr.gov.ph/infores/uploads/policy/2001/FMBAnnex-A2001.pdf
+
+[13] Regreening Africa / World Agroforestry (ICRAF), Guideline for Seedling Survival Count, Nairobi, Kenya: Landscape Alliance, Jun. 2020. [Online]. Available: https://www.landscapealliance.org/publications/project-pdf/regreeningafrica/2020/08/Guideline-for-survival-count-final.pdf
+
+[14] V. Londe, J. L. Reid, F. T. Farah, R. R. Rodrigues, and F. R. Martins, “Estimating optimal sampling area for monitoring tropical forest restoration,” Biological Conservation, vol. 269, Art. no. 109532, 2022, doi: 10.1016/j.biocon.2022.109532.
+
+[15] K. G. Engay-Gutierrez, M. V. O. Espaldon, J. D. Villanueva-Peyraube, M. J. Sobremisana, D. M. Macandog, and C. L. Tiburan Jr., “The sustainability of native trees in the greening initiatives of the Philippines,” UPLB Journal, vol. 21, no. 2, pp. 1–20, Dec. 2023. [Online]. Available: https://www.ukdr.uplb.edu.ph/journal-articles/5900/
+
+[16] S. Ayer, Y. Bhandari, A. Gautam, and J. Gautam, “Determining the causal factors affecting the survival of young plantations in Udayapur, Nepal,” Asian Journal of Forestry, vol. 7, no. 2, pp. 93–99, Jul. 2023, doi: 10.13057/asianjfor/r070202.
+
+[17] D. Matlaga, R. Lammerant, J. A. Hogan, M. Uriarte, C. Rodriguez-Valle, J. K. Zimmerman, and R. Muscarella, “Survival, growth, and functional traits of tropical wet forest tree seedlings across an experimental soil moisture gradient in Puerto Rico,” Ecology and Evolution, vol. 14, no. 3, Art. no. e11095, 2024, doi: 10.1002/ece3.11095.
+
+[18] C. L. Bongat, “Livelihood impact evaluation of maintenance and monitoring of mangrove reforestation initiatives (3MRI) along Sorsogon Bay,” International Journal of Multidisciplinary: Applied Business and Education Research. [TO FILL: volume, issue, pages, year, and DOI.]
+
+[19] Y. A. Singgalen, “Implementation of rapid application development for spatio-temporal database management,” Jurnal Mantik, vol. 7, no. 4, pp. 2974–2984, 2024, doi: 10.35335/mantik.v7i4.4525.
+
+[20] International Organization for Standardization and International Electrotechnical Commission, ISO/IEC 25010:2023 Systems and Software Engineering – Systems and Software Quality Requirements and Evaluation (SQuaRE) – Product Quality Model. Geneva, Switzerland: ISO, 2023.
+
+[21] A. C. Lagman, I. C. R. Ramirez, A. P. Esteban, R. P. L. Rivera, R. D. Santos, and J. J. Juliano, “Development and evaluation of an enterprise-level information system for digital governance in Philippine SUCs using Agile software methodology and ISO/IEC 25010 software quality model,” in Proc. 2024 IEEE 16th Int. Conf. Humanoid, Nanotechnology, Information Technology, Communication and Control, Environment, and Management (HNICEM), 2024, pp. 1–6, doi: 10.1109/HNICEM64917.2024.11258693.
+
+[22] Leaflet, “Leaflet: An open-source JavaScript library for interactive maps.” [Online]. Available: https://leafletjs.com/
+
+[23] OpenStreetMap Foundation, “Copyright and license.” [Online]. Available: https://www.openstreetmap.org/copyright
+
+[24] Google, “Firebase documentation.” [Online]. Available: https://firebase.google.com/docs
+
+[25] Lucid Software, “What is a data flow diagram?” [Online]. Available: https://www.lucidchart.com/pages/data-flow-diagram
+
+[26] Lucid Software, “UML use case diagram tutorial.” [Online]. Available: https://www.lucidchart.com/pages/uml-use-case-diagram
+
+[27] MindManager, “What is an activity diagram?” [Online]. Available: https://www.mindmanager.com/en/features/activity-diagram/
+
+[28] Meta Open Source, “React: The library for web and native user interfaces.” [Online]. Available: https://react.dev/
+
+[29] OpenJS Foundation, “Node.js.” [Online]. Available: https://nodejs.org/
+
+[30] OpenJS Foundation, “Express: Fast, unopinionated, minimalist web framework for Node.js.” [Online]. Available: https://expressjs.com/
+
+[31] Git, “Git: The fast distributed version control system.” [Online]. Available: https://git-scm.com/
+
+Appendix A: Evaluation Form
+
+[TO FILL: ISO/IEC 25010 questionnaire used in Chapter 6.]
+
+Appendix B: Letter to Adviser
+
+[TO FILL]
+
+Appendix C: Letter to Client
+
+[TO FILL]
+
+Appendix D: Letter to Grammarian
+
+[TO FILL]
+
+Appendix E: Certificate of Review
+
+[TO FILL]
+
+Appendix F: Certificate of Compliance
+
+[TO FILL]
+
+Documentation
+
+[TO FILL]
