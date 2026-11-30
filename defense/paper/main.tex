@@ -24,8 +24,21 @@
 \counterwithin{table}{section}
 \renewcommand{\figurename}{Fig.}
 \captionsetup{labelfont=bf,labelsep=colon,font=normalsize}
-\floatplacement{figure}{H}
-\floatplacement{table}{H}
+\floatplacement{figure}{!htbp}
+\floatplacement{table}{!htbp}
+\renewcommand{\topfraction}{0.9}
+\renewcommand{\bottomfraction}{0.8}
+\renewcommand{\textfraction}{0.07}
+\renewcommand{\floatpagefraction}{0.75}
+\setcounter{topnumber}{3}
+\setcounter{totalnumber}{5}
+\usepackage{needspace}
+\pretocmd{\section}{\Needspace{10\baselineskip}}{}{}
+\pretocmd{\subsection}{\Needspace{8\baselineskip}}{}{}
+\pretocmd{\subsubsection}{\Needspace{6\baselineskip}}{}{}
+\widowpenalty=10000
+\clubpenalty=10000
+\raggedbottom
 \setlist{itemsep=2pt}
 \urlstyle{same}
 \setlength{\emergencystretch}{2em}
@@ -80,13 +93,13 @@ Access to the system is controlled through three roles: Administrator, Staff, an
 
 The system is significant to the following:
 
-\textbf{Municipal Environment and Natural Resources Office (MENRO) Bulan, Sorsogon.} The system provides MENRO with a centralized and secure platform for managing seedling inventory, processing digital requests, verifying planting activities, monitoring tree survival, and generating environmental reports efficiently.
+\textit{Municipal Environment and Natural Resources Office (MENRO) Bulan, Sorsogon.} The system provides MENRO with a centralized and secure platform for managing seedling inventory, processing digital requests, verifying planting activities, monitoring tree survival, and generating environmental reports efficiently.
 
-\textbf{Participants and Partner Organizations.} The system allows residents, barangays, schools, and partner organizations to coordinate with MENRO through digital requests and documentation while ensuring that their environmental contributions are properly verified and recorded.
+\textit{Participants and Partner Organizations.} The system allows residents, barangays, schools, and partner organizations to coordinate with MENRO through digital requests and documentation while ensuring that their environmental contributions are properly verified and recorded.
 
-\textbf{Local Government Unit (LGU) of Bulan, Sorsogon.} The system assists the LGU in accessing organized environmental data and monitoring reports that may support environmental planning, sustainability initiatives, and policy implementation.
+\textit{Local Government Unit (LGU) of Bulan, Sorsogon.} The system assists the LGU in accessing organized environmental data and monitoring reports that may support environmental planning, sustainability initiatives, and policy implementation.
 
-\textbf{Future Researchers and Developers.} The study may serve as a reference for future researchers and developers who intend to improve environmental monitoring systems and integrate additional technologies related to reforestation management.
+\textit{Future Researchers and Developers.} The study may serve as a reference for future researchers and developers who intend to improve environmental monitoring systems and integrate additional technologies related to reforestation management.
 
 \subsection{Objectives of the Study}
 
@@ -184,7 +197,7 @@ The proposed system therefore combines seedling inventory and distribution, tole
 
 \subsection{Related Systems Comparison}
 
-\begin{table}[H]
+\begin{table}[!htbp]
 \centering
 \caption{Comparison of Related Systems and Studies}
 \label{tab:related}
@@ -219,7 +232,7 @@ This section outlines the hardware, software, and service requirements that the 
 
 The hardware requirements define the specifications needed to ensure the system functions efficiently during development and testing. These specifications are based on the requirements of modern web applications that involve map rendering, database operations, and image processing.
 
-\begin{table}[H]
+\begin{table}[!htbp]
 \centering
 \caption{Hardware Specification}
 \label{tab:hardware}
@@ -240,7 +253,7 @@ The proponents used a 12th Gen Intel Core i5-12450H processor with a clock speed
 
 The software specification includes the tools, frameworks, and platforms used for system development and deployment.
 
-\begin{table}[H]
+\begin{table}[!htbp]
 \centering
 \caption{System Software Specification}
 \label{tab:software}
@@ -267,7 +280,7 @@ As shown in Table~\ref{tab:software}, the proponents used Windows 11 Home Single
 
 The service specification describes the external services required for system development and deployment. These services ensure the accessibility, connectivity, and online availability of the system.
 
-\begin{table}[H]
+\begin{table}[!htbp]
 \centering
 \caption{Service Specification}
 \label{tab:service}
@@ -284,13 +297,13 @@ Map Tiles & MapTiler, OpenStreetMap \\ \hline
 \end{tabular}
 \end{table}
 
-\textbf{Internet Connection (PLDT).} Selected as the primary internet service provider due to its stable connectivity, which is essential for cloud-based development and testing. \textbf{AI Tools Subscription.} ChatGPT and Claude were used as development support tools for documentation assistance, debugging, and system improvement. \textbf{Frontend Hosting (Vercel).} Used to deploy the web interface of the system. \textbf{Backend Hosting (Render).} A cloud platform as a service (PaaS) used to deploy the Node.js API directly from its Git repository. \textbf{Google Firebase.} Provides the database, authentication, and private file storage. \textbf{Resend.} A transactional e-mail delivery service that the backend calls through its HTTP API to send two e-mails when a participant registers: the account verification e-mail, which contains a verification link generated by Firebase Authentication, and a welcome e-mail. It also sends the verification e-mail again when the user selects \textit{Resend verification email} on the sign-in page. It is included because the system requires a participant who registered with an e-mail address and password to verify that address before the account can use any protected function of the system; the verification e-mail is how the participant receives the link. Sending through an e-mail API lets the backend deliver these messages with a single web request, without operating its own mail server. Password-reset e-mails are not sent through Resend; they are sent by Firebase Authentication. \textbf{MapTiler and OpenStreetMap.} Provide the map images displayed by Leaflet.
+\textit{Internet Connection (PLDT).} Selected as the primary internet service provider due to its stable connectivity, which is essential for cloud-based development and testing. AI Tools Subscription. ChatGPT and Claude were used as development support tools for documentation assistance, debugging, and system improvement. Frontend Hosting (Vercel). Used to deploy the web interface of the system. Backend Hosting (Render). A cloud platform as a service (PaaS) used to deploy the Node.js API directly from its Git repository. Google Firebase. Provides the database, authentication, and private file storage. Resend. A transactional e-mail delivery service that the backend calls through its HTTP API to send two e-mails when a participant registers: the account verification e-mail, which contains a verification link generated by Firebase Authentication, and a welcome e-mail. It also sends the verification e-mail again when the user selects \textit{Resend verification email} on the sign-in page. It is included because the system requires a participant who registered with an e-mail address and password to verify that address before the account can use any protected function of the system; the verification e-mail is how the participant receives the link. Sending through an e-mail API lets the backend deliver these messages with a single web request, without operating its own mail server. Password-reset e-mails are not sent through Resend; they are sent by Firebase Authentication. MapTiler and OpenStreetMap. Provide the map images displayed by Leaflet.
 
 \subsection{User's System Specification Requirements}
 
 This section presents the minimum and recommended system requirements for end users. These specifications are based on the performance needs of web-based systems that involve geo-tagging, map-based visualization, photo uploads, and dashboard analytics. The system runs in a web browser and requires stable internet connectivity for map loading, image uploads, and dashboard rendering.
 
-\begin{table}[H]
+\begin{table}[!htbp]
 \centering
 \caption{User's System Specification Requirements}
 \label{tab:userspec}
@@ -314,33 +327,33 @@ Table~\ref{tab:userspec} shows that users need at least an Intel Core i3 or AMD 
 
 The following terms are defined to clarify the key concepts used in the study:
 
-\textbf{Web-Based System} refers to an application that users access through a web browser over an internet connection, without installing it on their devices. In this study, it refers to the system used by MENRO personnel and participants on computers and mobile phones.
+\textit{Web-Based System} refers to an application that users access through a web browser over an internet connection, without installing it on their devices. In this study, it refers to the system used by MENRO personnel and participants on computers and mobile phones.
 
-\textbf{Geo-Tagging} is the process of attaching location information, such as latitude and longitude, to digital content like photographs~\cite{denrgeotag}. In this study, it is used to confirm where tree planting and monitoring activities took place.
+\textit{Geo-Tagging} is the process of attaching location information, such as latitude and longitude, to digital content like photographs~\cite{denrgeotag}. In this study, it is used to confirm where tree planting and monitoring activities took place.
 
-\textbf{Geographic Information System (GIS)} is a system for collecting, storing, and displaying location-based data, which is useful for mapping and monitoring environmental activities~\cite{santillan2023}.
+\textit{Geographic Information System (GIS)} is a system for collecting, storing, and displaying location-based data, which is useful for mapping and monitoring environmental activities~\cite{santillan2023}.
 
-\textbf{Global Positioning System (GPS)} is a satellite-based system that provides location data. It is used by mobile devices to geo-tag photographs and to determine the position of users in the field~\cite{huang2022}.
+\textit{Global Positioning System (GPS)} is a satellite-based system that provides location data. It is used by mobile devices to geo-tag photographs and to determine the position of users in the field~\cite{huang2022}.
 
-\textbf{Seedling Inventory and Request Management} refers to the recording, tracking, approval, and release of seedling stock and requests within MENRO operations.
+\textit{Seedling Inventory and Request Management} refers to the recording, tracking, approval, and release of seedling stock and requests within MENRO operations.
 
-\textbf{Geo-Tagged Planting Verification} refers to the submission and checking of planting reports using geo-tagged photographs, GPS coordinates, and timestamps to support transparency and accountability.
+\textit{Geo-Tagged Planting Verification} refers to the submission and checking of planting reports using geo-tagged photographs, GPS coordinates, and timestamps to support transparency and accountability.
 
-\textbf{Automated Geo-Tagged Planting Verification} refers to the rule-based validation of submitted photographs through metadata extraction, GPS validation against the boundary of Bulan and the coverage radius of the planting site, timestamp verification, and duplicate image hashing, followed by review by MENRO personnel.
+\textit{Automated Geo-Tagged Planting Verification} refers to the rule-based validation of submitted photographs through metadata extraction, GPS validation against the boundary of Bulan and the coverage radius of the planting site, timestamp verification, and duplicate image hashing, followed by review by MENRO personnel.
 
-\textbf{Tree Survival Monitoring and Survival Rate} refer to the periodic recording of the condition of planted trees during the two-year monitoring period. In this study, the survival rate is the number of healthy and damaged trees divided by the total number of trees checked in the observation, expressed as a percentage.
+\textit{Tree Survival Monitoring and Survival Rate} refer to the periodic recording of the condition of planted trees during the two-year monitoring period. In this study, the survival rate is the number of healthy and damaged trees divided by the total number of trees checked in the observation, expressed as a percentage.
 
-\textbf{Environmental Monitoring, Reporting, and Map-Based Visualization} refer to the presentation of environmental data through dashboards, reports, and digital maps to support monitoring, verification, and decision-making.
+\textit{Environmental Monitoring, Reporting, and Map-Based Visualization} refer to the presentation of environmental data through dashboards, reports, and digital maps to support monitoring, verification, and decision-making.
 
-\textbf{Image Hashing} refers to generating a unique digital fingerprint (SHA-256) of an uploaded image to detect duplicate or reused photographs.
+\textit{Image Hashing} refers to generating a unique digital fingerprint (SHA-256) of an uploaded image to detect duplicate or reused photographs.
 
-\textbf{Metadata} refers to information embedded in a photograph, such as GPS location, date, and time. The system extracts this data to verify when and where a tree was planted or monitored.
+\textit{Metadata} refers to information embedded in a photograph, such as GPS location, date, and time. The system extracts this data to verify when and where a tree was planted or monitored.
 
-\textbf{Leaflet and OpenStreetMap} refer to the open-source mapping library and the open geographic map data used to display interactive locations~\cite{leaflet,osm}.
+\textit{Leaflet and OpenStreetMap} refer to the open-source mapping library and the open geographic map data used to display interactive locations~\cite{leaflet,osm}.
 
-\textbf{Firebase} is Google's cloud platform used for authentication, database management, and file storage~\cite{firebase}.
+\textit{Firebase} is Google's cloud platform used for authentication, database management, and file storage~\cite{firebase}.
 
-\textbf{ISO/IEC 25010 Software Quality Model} is an international standard used to evaluate software quality, including functional suitability, usability, performance efficiency, and security~\cite{iso25010}.
+\textit{ISO/IEC 25010 Software Quality Model} is an international standard used to evaluate software quality, including functional suitability, usability, performance efficiency, and security~\cite{iso25010}.
 
 % =================================================================== CH 4-7
 \input{chapter4}

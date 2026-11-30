@@ -14,7 +14,7 @@ This chapter discusses the procedures, methodologies, techniques, and tools used
 
 The concept of the project is a web-based platform that replaces the paper forms and logbooks of the Municipal Environment and Natural Resources Office (MENRO) of Bulan, Sorsogon with one centralized system for seedling requests, seedling release, planting documentation, survival monitoring, analytics, and reports. The system accepts geo-tagged photographs as planting and monitoring evidence and checks them automatically through metadata extraction, GPS validation against the Bulan boundary and the planting-site coverage radius, timestamp verification, and duplicate-image hashing before MENRO personnel review them.
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
   \centering
   \includegraphics[width=\textwidth]{figures/01-system-architecture.png}
   \caption{System Architecture Diagram of the Web-Based Geo-Tagged Reforestation Monitoring System}
@@ -23,11 +23,11 @@ The concept of the project is a web-based platform that replaces the paper forms
 
 Figure~\ref{fig:architecture} shows the general view of the architecture that defines the structure of the system. There are four kinds of users: the MENRO Administrator, MENRO Staff, Participants, and Guest Planters, who have no account and only register their attendance at a planting event through an invitation link by giving their personal information (full name, contact number, and address). All of them use a desktop or mobile web browser; no separate mobile application is installed. When a participant captures planting or monitoring evidence, the device camera records the photograph while the device's GPS receiver obtains the location fix from GPS satellites.
 
-The end-user devices connect to the system through the Internet over HTTPS. The system follows a three-layer (three-tier) structure hosted in the cloud. The \textbf{Presentation Layer} is a React 19 single-page application built with Vite and styled with Tailwind CSS. It is hosted on Vercel and provides separate pages for each role, interactive maps through Leaflet with MapTiler and OpenStreetMap tiles, and dashboards built with Recharts. Users sign in through the Firebase Web SDK using an e-mail and password or a Google account.
+The end-user devices connect to the system through the Internet over HTTPS. The system follows a three-layer (three-tier) structure hosted in the cloud. The Presentation Layer is a React 19 single-page application built with Vite and styled with Tailwind CSS. It is hosted on Vercel and provides separate pages for each role, interactive maps through Leaflet with MapTiler and OpenStreetMap tiles, and dashboards built with Recharts. Users sign in through the Firebase Web SDK using an e-mail and password or a Google account.
 
-The \textbf{Application Layer} is a REST API developed in Node.js with Express 5 and hosted on Render. Every request passes through security middleware (Helmet security headers, CORS rules, rate limiting, Firebase ID-token verification, and role authorization) before reaching the service that handles it. The services carry out the business rules of the system: seedling requests, inventory, distribution, planting sites, events, planting reports, survival monitoring, analytics, PDF report generation, and notifications. The evidence-verification services read the photo metadata, check that the GPS position falls inside the Bulan boundary and within the coverage radius of the registered planting site, compare the capture time with the planting date, and compute a SHA-256 hash of each image to detect reused photographs. Background workers send reminders when monitoring is due and when planting events are near. The verification and welcome e-mails sent at registration are delivered through the Resend e-mail API.
+The Application Layer is a REST API developed in Node.js with Express 5 and hosted on Render. Every request passes through security middleware (Helmet security headers, CORS rules, rate limiting, Firebase ID-token verification, and role authorization) before reaching the service that handles it. The services carry out the business rules of the system: seedling requests, inventory, distribution, planting sites, events, planting reports, survival monitoring, analytics, PDF report generation, and notifications. The evidence-verification services read the photo metadata, check that the GPS position falls inside the Bulan boundary and within the coverage radius of the registered planting site, compare the capture time with the planting date, and compute a SHA-256 hash of each image to detect reused photographs. Background workers send reminders when monitoring is due and when planting events are near. The verification and welcome e-mails sent at registration are delivered through the Resend e-mail API.
 
-The \textbf{Data Layer} uses Google Firebase and is accessed only by the application layer through the Firebase Admin SDK. Firebase Authentication manages user identities and ID tokens, Cloud Firestore stores the operational records, and Cloud Storage keeps the private planting and monitoring photographs and the uploaded request letters. Because the presentation layer never reads the database directly, every read and write is checked against the user's role on the server. If one layer fails, the others remain separate and can be redeployed independently.
+The Data Layer uses Google Firebase and is accessed only by the application layer through the Firebase Admin SDK. Firebase Authentication manages user identities and ID tokens, Cloud Firestore stores the operational records, and Cloud Storage keeps the private planting and monitoring photographs and the uploaded request letters. Because the presentation layer never reads the database directly, every read and write is checked against the user's role on the server. If one layer fails, the others remain separate and can be redeployed independently.
 
 \subsection{Analysis and Design}
 
@@ -35,7 +35,7 @@ Analysis focuses on understanding the problems and requirements of MENRO, while 
 
 A Data Flow Diagram (DFD) is a graphical depiction of the movement of data within a system. It uses standardized symbols to represent external entities, processes, data stores, and data flows~\cite{lucid-dfd}. The diagrams in this study use the Gane and Sarson notation.
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
   \centering
   \includegraphics[width=\textwidth]{figures/02-dfd-level-0.png}
   \caption{Context Flow Diagram (DFD Level 0)}
@@ -44,7 +44,7 @@ A Data Flow Diagram (DFD) is a graphical depiction of the movement of data withi
 
 Figure~\ref{fig:dfd0} presents the Level 0 Data Flow Diagram, which shows the whole system as a single process at the center. Four user entities exchange data with it. Participants send registration and profile details, seedling requests with their valid identification details and, for group requests, request letters, planting reports, and attendance sheets, and receive request status, schedules, report decisions, monitoring results, guest invitation links, and notifications. Guest Planters send only their personal information (full name, contact number, and address) to register their attendance at a planting event and receive the event details and an attendance confirmation; they do not submit planting reports or photographs. MENRO Staff send inventory records, walk-in requests, planting sites and events, request reviews and releases, planting report reviews, official planting reports, and monitoring observations and reviews, and receive work queues, verification logs, the analytics dashboard, and PDF reports. The MENRO Administrator sends request, planting report, and monitoring decisions, Historical Planting Records, and user-role changes and receives reviewed requests, protected identification details, dashboards, reports, and the list of registered users. Three external services also exchange data with the system: Firebase Authentication verifies identities, the Resend e-mail service delivers the verification and welcome e-mails, and the map tile service (MapTiler and OpenStreetMap) supplies the map images.
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
   \centering
   \includegraphics[width=\textwidth]{figures/03-dfd-level-1.png}
   \caption{Data Flow Diagram Level 1}
@@ -61,7 +61,7 @@ Process 7.0, \textit{Tree Monitoring Management}, receives the tree status updat
 
 After the movement of data was defined, the interactions of each user with the system were modeled using a use case diagram. A Use Case Diagram is a high-level behavioral diagram of UML that represents the interactions between users (actors), the system, and the use cases (functions or goals) that the actors want to accomplish~\cite{lucid-uc}. The rectangle is the system boundary, each oval is a use case, and a solid line (association) shows that an actor can perform it. A dashed arrow labeled \textit{include} points from a base use case to behavior that is always part of it, while a dashed arrow labeled \textit{extend} points from optional behavior to the base use case that it may extend.
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
   \centering
   \includegraphics[width=\textwidth,height=0.92\textheight,keepaspectratio]{figures/04-use-case.png}
   \caption{Use Case Diagram of the Web-Based Geo-Tagged Reforestation Monitoring System}
@@ -70,15 +70,15 @@ After the movement of data was defined, the interactions of each user with the s
 
 Figure~\ref{fig:usecase} shows the complete use case diagram of the system. All three account holders, the Participant, MENRO Staff, and MENRO Administrator, are connected directly to the shared use cases: signing in, which may be extended by signing in with a Google account, resetting the password, managing the profile, and viewing notifications.
 
-The \textbf{Participant} registers an account, which includes verifying the e-mail address. Submitting a seedling request includes entering the details of a valid identification and selecting or proposing a planting site, and may be extended by uploading a request letter, which is required only for group requests. While tracking their requests, participants may resubmit a returned request, confirm a coordinated schedule proposed by Staff, or propose a new release date. Participants view the event calendar and join events, share the guest invitation link, and submit planting reports, which always include the validation of photo evidence and may be extended by capturing the photo with the secure camera or attaching an attendance sheet. They then finalize the planting report and view the survival monitoring results of their plantings.
+The Participant registers an account, which includes verifying the e-mail address. Submitting a seedling request includes entering the details of a valid identification and selecting or proposing a planting site, and may be extended by uploading a request letter, which is required only for group requests. While tracking their requests, participants may resubmit a returned request, confirm a coordinated schedule proposed by Staff, or propose a new release date. Participants view the event calendar and join events, share the guest invitation link, and submit planting reports, which always include the validation of photo evidence and may be extended by capturing the photo with the secure camera or attaching an attendance sheet. They then finalize the planting report and view the survival monitoring results of their plantings.
 
-The \textbf{Guest Planter} has no account and has only one use case: registering event attendance through the invitation link, which includes providing personal information, namely the full name, contact number, and address. This gives MENRO an attendance record of the volunteers who took part in a planting event.
+The Guest Planter has no account and has only one use case: registering event attendance through the invitation link, which includes providing personal information, namely the full name, contact number, and address. This gives MENRO an attendance record of the volunteers who took part in a planting event.
 
-\textbf{MENRO Staff} manage the seedling inventory, encode walk-in seedling requests for requesters who have no account, and review seedling requests, which may be extended by returning a request for revision or proposing a coordinated schedule. Releasing seedlings includes recording the distribution and deducting the stock and may be extended by handling late-release rescheduling. Staff review planting reports, which includes viewing the verification log and evidence map, and either forward them to the Administrator or return them for correction, and they submit official planting reports for plantings organized by MENRO. Staff record survival monitoring observations in the field, which includes validating the monitoring photograph and computing the survival rate and condition, and review monitoring observations, which may be extended by returning an observation for rechecking. The \textbf{MENRO Administrator} approves or rejects seedling requests, which includes creating the request-linked planting event and may be extended by viewing the protected identification; approves or rejects planting reports and monitoring observations; manages Historical Planting Records, which may be extended by uploading supporting documents; and manages user roles and account status. Staff and the Administrator share the management of planting sites and events, which includes defining the site location and coverage radius, the viewing of event participants and attendance, the viewing of Historical Planting Records, the analytics dashboard and map, which may be filtered, the generation of PDF reports, which includes selecting the report type and date range, and the list of registered users. Permanent-sample monitoring is built into the system but switched off by default, so it is not shown in the diagram.
+\textit{MENRO Staff} manage the seedling inventory, encode walk-in seedling requests for requesters who have no account, and review seedling requests, which may be extended by returning a request for revision or proposing a coordinated schedule. Releasing seedlings includes recording the distribution and deducting the stock and may be extended by handling late-release rescheduling. Staff review planting reports, which includes viewing the verification log and evidence map, and either forward them to the Administrator or return them for correction, and they submit official planting reports for plantings organized by MENRO. Staff record survival monitoring observations in the field, which includes validating the monitoring photograph and computing the survival rate and condition, and review monitoring observations, which may be extended by returning an observation for rechecking. The MENRO Administrator approves or rejects seedling requests, which includes creating the request-linked planting event and may be extended by viewing the protected identification; approves or rejects planting reports and monitoring observations; manages Historical Planting Records, which may be extended by uploading supporting documents; and manages user roles and account status. Staff and the Administrator share the management of planting sites and events, which includes defining the site location and coverage radius, the viewing of event participants and attendance, the viewing of Historical Planting Records, the analytics dashboard and map, which may be filtered, the generation of PDF reports, which includes selecting the report type and date range, and the list of registered users. Permanent-sample monitoring is built into the system but switched off by default, so it is not shown in the diagram.
 
 To show the order of the actions behind these use cases, an activity diagram was prepared. An activity diagram is a type of UML diagram that illustrates the sequence of activities in a system, similar to a flowchart, and is used to model workflows and business processes~\cite{mindmanager}. Each column (swimlane) is the role that performs the step, a rounded rectangle is an activity, a diamond is a decision, the filled circle is the start, and the circled dot is the end.
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
   \centering
   \includegraphics[height=0.92\textheight]{figures/05-activity-diagram.png}
   \caption{Activity Diagram of the Web-Based Geo-Tagged Reforestation Monitoring System}
@@ -93,20 +93,20 @@ For each monitoring cycle, MENRO Staff inspect the planted trees on site and rec
 
 To define how the records behind these workflows are organized, an Entity-Relationship Diagram (ERD) was prepared.
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
   \centering
   \includegraphics[width=\textwidth]{figures/06-erd-with-cardinality.png}
   \caption{Entity-Relationship Diagram of the System with Cardinality}
   \label{fig:erd}
 \end{figure}
 
-Figure~\ref{fig:erd} presents the 18 main collections stored in Cloud Firestore and their relationships using crow's-foot notation. Each entity is drawn as a table with a key column on the left: the primary key (PK), the document identifier, is listed first and separated from the other attributes by a horizontal line, and each foreign key (FK) is marked in the same key column. Because Firestore is a document database, a foreign key is a field that stores the identifier of another document, and lists such as the requested items, photographs, and monitoring observations are embedded inside their parent document. The cardinality of each relationship is written at both ends of the line: \textbf{1} means exactly one, \textbf{0..1} means zero or one, and \textbf{M} means many. In the crow's-foot symbols, two bars mean exactly one, a circle with a bar means zero or one, a circle with a crow's foot means zero or many, and a bar with a crow's foot means one or many.
+Figure~\ref{fig:erd} presents the 18 main collections stored in Cloud Firestore and their relationships using crow's-foot notation. Each entity is drawn as a table with a key column on the left: the primary key (PK), the document identifier, is listed first and separated from the other attributes by a horizontal line, and each foreign key (FK) is marked in the same key column. Because Firestore is a document database, a foreign key is a field that stores the identifier of another document, and lists such as the requested items, photographs, and monitoring observations are embedded inside their parent document. The cardinality of each relationship is written at both ends of the line: 1 means exactly one, 0..1 means zero or one, and M means many. In the crow's-foot symbols, two bars mean exactly one, a circle with a bar means zero or one, a circle with a crow's foot means zero or many, and a bar with a crow's foot means one or many.
 
-The \textbf{User} entity stores each account and its role. One user may have many \textbf{Notifications} (1 to M), many \textbf{Generated Reports} (1 to M), many \textbf{Seedling Requests} (1 to M), and many \textbf{Planting Reports} (1 to M). Each \textbf{Seedling Inventory} batch may appear in many Seedling Requests (1 to M) and in many \textbf{Planting Contributions} (1 to M). A Seedling Request has zero or one \textbf{Request Identification} (1 to 0..1), the encrypted record of the requester's identification that only the Administrator can open; it is released as zero or one \textbf{Distribution} (1 to 0..1), since a request that has not been released has no distribution yet; and it creates exactly one \textbf{Planting Event} when it is approved (0..1 to 1), because an event may also be created by MENRO without a request.
+The User entity stores each account and its role. One user may have many Notifications (1 to M), many Generated Reports (1 to M), many Seedling Requests (1 to M), and many Planting Reports (1 to M). Each Seedling Inventory batch may appear in many Seedling Requests (1 to M) and in many Planting Contributions (1 to M). A Seedling Request has zero or one Request Identification (1 to 0..1), the encrypted record of the requester's identification that only the Administrator can open; it is released as zero or one Distribution (1 to 0..1), since a request that has not been released has no distribution yet; and it creates exactly one Planting Event when it is approved (0..1 to 1), because an event may also be created by MENRO without a request.
 
-A \textbf{Planting Site} hosts many Planting Events (1 to M). Each Planting Event has many \textbf{Event Participants} (1 to M), the registered participants who joined; many \textbf{Event Attendance} records (1 to M), the guest planters who registered through the invitation link with their full name, contact number, and address; zero or one \textbf{Event Invitation} (1 to 0..1); many Distributions (1 to M); and many \textbf{Planting Reports} (1 to M). A Planting Report contains one or many Planting Contributions (1 to M), one per species and contributor, and each contribution may be secured by zero or one \textbf{Evidence Capture Session} from the in-app camera (0..1 to 0..1). Every review action on a Planting Report is written to the \textbf{Verification Log} (1 to M).
+A Planting Site hosts many Planting Events (1 to M). Each Planting Event has many Event Participants (1 to M), the registered participants who joined; many Event Attendance records (1 to M), the guest planters who registered through the invitation link with their full name, contact number, and address; zero or one Event Invitation (1 to 0..1); many Distributions (1 to M); and many Planting Reports (1 to M). A Planting Report contains one or many Planting Contributions (1 to M), one per species and contributor, and each contribution may be secured by zero or one Evidence Capture Session from the in-app camera (0..1 to 0..1). Every review action on a Planting Report is written to the Verification Log (1 to M).
 
-A completed Planting Report is monitored by zero or one \textbf{Monitoring Record} (1 to 0..1), which holds the history of survival observations, the survival rate, and the next monitoring date; a report has no monitoring record until the Administrator approves it. A \textbf{Historical Planting Record} stores a planting made before the system existed, with its supporting documents, and may likewise be monitored by zero or one Monitoring Record (1 to 0..1). A Planting Site may have many Historical Planting Records (1 to M) and many Monitoring Records (1 to M). Technical collections such as image hashes, upload quotas, counters, and audit and access logs are not shown.
+A completed Planting Report is monitored by zero or one Monitoring Record (1 to 0..1), which holds the history of survival observations, the survival rate, and the next monitoring date; a report has no monitoring record until the Administrator approves it. A Historical Planting Record stores a planting made before the system existed, with its supporting documents, and may likewise be monitored by zero or one Monitoring Record (1 to 0..1). A Planting Site may have many Historical Planting Records (1 to M) and many Monitoring Records (1 to M). Technical collections such as image hashes, upload quotas, counters, and audit and access logs are not shown.
 
 \subsubsection{Requirement Analysis}
 
@@ -116,7 +116,7 @@ Requirement analysis is the process of identifying, gathering, analyzing, and do
 
 The functional requirements describe the tasks the system performs. They are based on the objectives of the study and on the modules of the developed system.
 
-\begin{table}[H]
+\begin{table}[!htbp]
 \centering
 \caption{Functional Requirements}
 \label{tab:functional}
@@ -142,7 +142,7 @@ The system lets Staff and the Administrator manage planting sites and events, sh
 
 The non-functional requirements describe the quality expected of the system. They were established from the objectives of the study and are referenced to the ISO/IEC 25010 software product quality model~\cite{iso25010}.
 
-\begin{table}[H]
+\begin{table}[!htbp]
 \centering
 \caption{Non-Functional Requirements}
 \label{tab:nonfunctional}
@@ -161,20 +161,20 @@ Evidence is checked through metadata extraction, GPS validation within the Bulan
 
 The system was developed using the Rapid Application Development (RAD) methodology, which builds the system through repeated cycles of prototyping, testing, and refinement~\cite{singgalen2024}. Because this approach allowed MENRO personnel to give feedback continuously, the proponents were able to adjust the system to fit the actual workflow of the office.
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
   \centering
   \includegraphics[width=0.85\textwidth]{figures/rad-model.png}
   \caption{Rapid Application Development Model}
   \label{fig:rad}
 \end{figure}
 
-\textbf{Requirements Planning.} This phase identified the scope, the operational needs, the existing problems, and the objectives of the system. Through interviews and discussions with MENRO personnel, the proponents learned how requests, releases, planting, and monitoring were recorded on paper and where the gaps were. These findings determined the modules of the system.
+\textit{Requirements Planning.} This phase identified the scope, the operational needs, the existing problems, and the objectives of the system. Through interviews and discussions with MENRO personnel, the proponents learned how requests, releases, planting, and monitoring were recorded on paper and where the gaps were. These findings determined the modules of the system.
 
-\textbf{User Design.} This phase produced working prototypes, interface designs, and UML diagrams that were shown to MENRO for feedback. Features were added, changed, or removed based on the comments received, and the designs were revised in repeated cycles.
+\textit{User Design.} This phase produced working prototypes, interface designs, and UML diagrams that were shown to MENRO for feedback. Features were added, changed, or removed based on the comments received, and the designs were revised in repeated cycles.
 
-\textbf{Construction.} This phase turned the approved prototypes into the working system: the React frontend, the Express backend, the Firebase integration, the geo-tagging and verification functions, monitoring, analytics, and reports. Each module was tested and refined as it was built.
+\textit{Construction.} This phase turned the approved prototypes into the working system: the React frontend, the Express backend, the Firebase integration, the geo-tagging and verification functions, monitoring, analytics, and reports. Each module was tested and refined as it was built.
 
-\textbf{Cutover.} This phase covers deployment to the production environment, final testing, user evaluation, documentation, and turnover to MENRO. After deployment, the system is observed so that remaining issues can be corrected.
+\textit{Cutover.} This phase covers deployment to the production environment, final testing, user evaluation, documentation, and turnover to MENRO. After deployment, the system is observed so that remaining issues can be corrected.
 
 \subsection{Development Approach}
 
@@ -186,25 +186,25 @@ The following programming languages, frameworks, libraries, and services were us
 
 \subsubsection{Frontend Development}
 
-\textbf{React.js 19.} An open-source JavaScript library for building user interfaces from reusable components~\cite{react}. It was used for the dashboards, forms, maps, and reports of every role. \textbf{Vite.} A build tool that bundles the frontend for production. \textbf{Tailwind CSS 4.} A utility-first CSS framework used for responsive styling. \textbf{React Router 7.} Used for role-based page navigation. \textbf{Leaflet 1.9 and React-Leaflet.} An open-source mapping library~\cite{leaflet} used with MapTiler and OpenStreetMap~\cite{osm} tiles to display planting sites, barangay boundaries, and evidence locations. \textbf{Recharts 3.8.} Used for the charts of the analytics dashboard. \textbf{exifr.} Used to read photo metadata in the browser before upload.
+\textit{React.js 19.} An open-source JavaScript library for building user interfaces from reusable components~\cite{react}. It was used for the dashboards, forms, maps, and reports of every role. Vite. A build tool that bundles the frontend for production. Tailwind CSS 4. A utility-first CSS framework used for responsive styling. React Router 7. Used for role-based page navigation. Leaflet 1.9 and React-Leaflet. An open-source mapping library~\cite{leaflet} used with MapTiler and OpenStreetMap~\cite{osm} tiles to display planting sites, barangay boundaries, and evidence locations. Recharts 3.8. Used for the charts of the analytics dashboard. exifr. Used to read photo metadata in the browser before upload.
 
 \subsubsection{Backend Development}
 
-\textbf{Node.js and Express 5.} The JavaScript runtime~\cite{nodejs} and web framework~\cite{express} of the REST API that carries out the business rules, verification, and report generation. \textbf{Firebase Admin SDK.} Used by the backend~\cite{firebase} to access Cloud Firestore, Cloud Storage, and Firebase Authentication. \textbf{Cloud Firestore.} The document database that stores all operational records. \textbf{Firebase Authentication.} Manages e-mail/password and Google sign-in and issues the ID tokens checked by the API. \textbf{Cloud Storage for Firebase.} Stores the private photographs and request letters. \textbf{exifr and sharp.} Used to extract GPS and timestamp metadata and to validate images. \textbf{Helmet, CORS, and express-rate-limit.} Used to secure the API. \textbf{JavaScript.} The programming language of both the frontend and the backend.
+\textit{Node.js and Express 5.} The JavaScript runtime~\cite{nodejs} and web framework~\cite{express} of the REST API that carries out the business rules, verification, and report generation. Firebase Admin SDK. Used by the backend~\cite{firebase} to access Cloud Firestore, Cloud Storage, and Firebase Authentication. Cloud Firestore. The document database that stores all operational records. Firebase Authentication. Manages e-mail/password and Google sign-in and issues the ID tokens checked by the API. Cloud Storage for Firebase. Stores the private photographs and request letters. exifr and sharp. Used to extract GPS and timestamp metadata and to validate images. Helmet, CORS, and express-rate-limit. Used to secure the API. JavaScript. The programming language of both the frontend and the backend.
 
 \subsubsection{Version Control System}
 
-\textbf{Git and GitHub.} Git~\cite{git} was used to track changes to the source code, with separate branches for features and fixes, and GitHub hosted the repositories of the frontend and backend for collaboration, review, and backup.
+\textit{Git and GitHub.} Git~\cite{git} was used to track changes to the source code, with separate branches for features and fixes, and GitHub hosted the repositories of the frontend and backend for collaboration, review, and backup.
 
 \subsection{Schedule and Timeline}
 
 The project was carried out from February to November 2026, as shown in the Gantt chart in Figure~\ref{fig:gantt}. Because the project followed the RAD model, the activities of the four phases overlap instead of following a strict sequence: design and construction continued while MENRO gave feedback on each prototype.
 
-The \textbf{Requirements Planning} phase ran from the first week of February to the first week of June. It covered title critiquing and approval, adviser consultation, coordination with MENRO Bulan, the interviews and requirements gathering in March, the requirements analysis and scope definition, the drafting of Chapters 1 to 3, and the title defense with its scope revisions. The \textbf{User Design} phase ran from April to July and covered the UML, ERD, and workflow diagrams, the wireframes, and two prototype iterations, each tested with MENRO and refined from its feedback, ending with the design baseline in July. The \textbf{Construction} phase ran from June to the third week of November. It began with the database, authentication, and infrastructure, followed by the core modules (inventory, requests, and events) from June to August, planting verification and geo-tagging from July to September, and survival monitoring, reporting, and analytics from July to October. Module testing and MENRO feedback continued throughout, integration, security, and performance tests were run from September to October, and Chapters 4 and 5 were written from August to November.
+The Requirements Planning phase ran from the first week of February to the first week of June. It covered title critiquing and approval, adviser consultation, coordination with MENRO Bulan, the interviews and requirements gathering in March, the requirements analysis and scope definition, the drafting of Chapters 1 to 3, and the title defense with its scope revisions. The User Design phase ran from April to July and covered the UML, ERD, and workflow diagrams, the wireframes, and two prototype iterations, each tested with MENRO and refined from its feedback, ending with the design baseline in July. The Construction phase ran from June to the third week of November. It began with the database, authentication, and infrastructure, followed by the core modules (inventory, requests, and events) from June to August, planting verification and geo-tagging from July to September, and survival monitoring, reporting, and analytics from July to October. Module testing and MENRO feedback continued throughout, integration, security, and performance tests were run from September to October, and Chapters 4 and 5 were written from August to November.
 
-The \textbf{Cutover} phase ran from October to November. The system was deployed and reviewed for readiness in October, user acceptance testing with MENRO and the resolution of the issues found followed in early November, and the system evaluation with end users and IT experts was completed in the last two weeks of November. The final documentation and turnover preparation are ongoing, and the final production deployment and turnover to MENRO are scheduled after the final defense.
+The Cutover phase ran from October to November. The system was deployed and reviewed for readiness in October, user acceptance testing with MENRO and the resolution of the issues found followed in early November, and the system evaluation with end users and IT experts was completed in the last two weeks of November. The final documentation and turnover preparation are ongoing, and the final production deployment and turnover to MENRO are scheduled after the final defense.
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
   \centering
   \includegraphics[width=\textwidth]{figures/gantt-chart.png}
   \caption{Gantt Chart}
@@ -215,15 +215,15 @@ The \textbf{Cutover} phase ran from October to November. The system was deployed
 
 To keep the work organized, specific roles were assigned to each of the five (5) proponents.
 
-\textbf{Althea Mera M. Lascota.} Project Leader, who coordinates the team, distributes the tasks, and makes sure the project goals are achieved on schedule.
+\textit{Althea Mera M. Lascota.} Project Leader, who coordinates the team, distributes the tasks, and makes sure the project goals are achieved on schedule.
 
-\textbf{Maxene D. Pereira.} System Analyst, who analyzes the requirements of MENRO, designs the solution, and makes sure the system meets the needs of the users.
+\textit{Maxene D. Pereira.} System Analyst, who analyzes the requirements of MENRO, designs the solution, and makes sure the system meets the needs of the users.
 
-\textbf{Kyla G. Chua.} Software Engineer, who designs, develops, and implements the system and works with the team to meet the defined specifications.
+\textit{Kyla G. Chua.} Software Engineer, who designs, develops, and implements the system and works with the team to meet the defined specifications.
 
-\textbf{Corine E. Diño.} Technical Writer, who prepares, reviews, and maintains the manuscript and technical documentation.
+\textit{Corine E. Diño.} Technical Writer, who prepares, reviews, and maintains the manuscript and technical documentation.
 
-\textbf{Nash Aron E. Rioflorido.} QA Specialist and Tester, who performs tests, reports errors, and checks that the system meets the required standards.
+\textit{Nash Aron E. Rioflorido.} QA Specialist and Tester, who performs tests, reports errors, and checks that the system meets the required standards.
 
 \subsection{Budget and Cost Management}
 
@@ -233,7 +233,7 @@ Cost management is the process of estimating, allocating, monitoring, and contro
 
 Table~\ref{tab:materials} presents the materials and supplies for printing and storing the manuscript and project files.
 
-\begin{table}[H]
+\begin{table}[!htbp]
 \centering
 \caption{Materials and Supplies}
 \label{tab:materials}
@@ -251,7 +251,7 @@ Flash Drive (16 GB) & 1 piece & Php 600.00 & Php 600.00 \\ \hline
 
 Table~\ref{tab:services} presents the service expenses incurred during development. [TO FILL: confirm amounts; add Render, Vercel, and Firebase (Blaze) charges if any were paid.]
 
-\begin{table}[H]
+\begin{table}[!htbp]
 \centering
 \caption{Service Expenses}
 \label{tab:services}
@@ -284,7 +284,7 @@ The number of end-user respondents was computed using Slovin's formula, $n = N /
 
 End users rated Functional Suitability and Usability, the characteristics they can judge from their own use of the system, while the IT experts rated all four characteristics. Respondents first performed actual tasks in the system, such as registering and signing in, submitting a seedling request, submitting a planting report with geo-tagged photographs, reviewing submissions, viewing the map and dashboard, and generating a report, and then answered the questionnaire using the five-point Likert scale in Table~\ref{tab:likert}. The responses were analyzed using the weighted mean and the standard deviation.
 
-\begin{table}[H]
+\begin{table}[!htbp]
 \centering
 \caption{Likert Scale}
 \label{tab:likert}
@@ -301,7 +301,7 @@ End users rated Functional Suitability and Usability, the characteristics they c
 
 The sub-characteristics evaluated under each quality characteristic are described in Tables~\ref{tab:fs-char} to~\ref{tab:sec-char}.
 
-\begin{table}[H]
+\begin{table}[!htbp]
 \centering
 \caption{Functional Suitability Characteristic}
 \label{tab:fs-char}
@@ -314,7 +314,7 @@ Functional Appropriateness & The functions of the system make MENRO's tasks easi
 \end{tabular}
 \end{table}
 
-\begin{table}[H]
+\begin{table}[!htbp]
 \centering
 \caption{Usability Characteristic}
 \label{tab:us-char}
@@ -329,7 +329,7 @@ User Interface Aesthetics & The interface is pleasing and consistent. \\ \hline
 \end{tabular}
 \end{table}
 
-\begin{table}[H]
+\begin{table}[!htbp]
 \centering
 \caption{Performance Efficiency Characteristic}
 \label{tab:pe-char}
@@ -342,7 +342,7 @@ Capacity & The system handles several users and uploads at the same time without
 \end{tabular}
 \end{table}
 
-\begin{table}[H]
+\begin{table}[!htbp]
 \centering
 \caption{Security Characteristic}
 \label{tab:sec-char}
@@ -358,4 +358,4 @@ Authenticity & The system verifies the identity of users before giving access. \
 
 \subsection{Testing}
 
-Testing determines whether the system functions according to its requirements before it is used by MENRO. \textbf{Unit and integration testing} were conducted on the backend with the Node.js test runner, covering authentication and role authorization, seedling request workflows, inventory transactions, release rollback, evidence verification (missing GPS, client-supplied coordinates, invalid images, screenshots, site-polygon checks, duplicates), monitoring workflows, guest invitations, and report generation. \textbf{Emulator testing} ran workflows against the Firebase Local Emulator Suite to check database and storage behavior without touching production data. \textbf{API testing} used Postman to check endpoints, responses, and authentication. \textbf{End-to-end testing} used Playwright to check frontend workflows in a browser. \textbf{Performance testing} checked page loading, map rendering, dashboard generation, and report submission in the browser, and the performance efficiency of the deployed system was then rated by the IT experts. \textbf{Security testing} checked that every API request requires a valid Firebase ID token, that each role can reach only its own pages and records, that invalid, reused, and out-of-site photographs are rejected or flagged, and that identification numbers stay encrypted. Finally, \textbf{user acceptance testing} was conducted with the MENRO Administrator and Staff and with registered participants on the deployed system in November 2026, and the issues they found were corrected and retested before the system evaluation, whose results are presented in Chapter 6.
+Testing determines whether the system functions according to its requirements before it is used by MENRO. Unit and integration testing were conducted on the backend with the Node.js test runner, covering authentication and role authorization, seedling request workflows, inventory transactions, release rollback, evidence verification (missing GPS, client-supplied coordinates, invalid images, screenshots, site-polygon checks, duplicates), monitoring workflows, guest invitations, and report generation. Emulator testing ran workflows against the Firebase Local Emulator Suite to check database and storage behavior without touching production data. API testing used Postman to check endpoints, responses, and authentication. End-to-end testing used Playwright to check frontend workflows in a browser. Performance testing checked page loading, map rendering, dashboard generation, and report submission in the browser, and the performance efficiency of the deployed system was then rated by the IT experts. Security testing checked that every API request requires a valid Firebase ID token, that each role can reach only its own pages and records, that invalid, reused, and out-of-site photographs are rejected or flagged, and that identification numbers stay encrypted. Finally, user acceptance testing was conducted with the MENRO Administrator and Staff and with registered participants on the deployed system in November 2026, and the issues they found were corrected and retested before the system evaluation, whose results are presented in Chapter 6.
