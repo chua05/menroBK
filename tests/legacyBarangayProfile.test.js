@@ -47,3 +47,33 @@ test("an update that supplies a dataset barangay succeeds", async () => {
   assert.equal(updated.barangay, "Sigad");
   assert.equal(updated.profileComplete, true);
 });
+
+test("full ProfilePage payload with the unchanged legacy barangay saves a name change", async () => {
+  const updated = await updateUserProfile("u1", {
+    fullName: "New Name", username: "old", contactNumber: "09123456789", photoURL: "",
+    userType: "Volunteer", userTypeDetail: "", barangay: "North Poblacion",
+  });
+  assert.equal(updated.fullName, "New Name");
+  assert.equal(updated.barangay, "North Poblacion");
+  assert.equal(updated.profileComplete, true);
+});
+
+test("unchanged legacy barangay is compared after trimming", async () => {
+  const updated = await updateUserProfile("u1", { fullName: "Trim", barangay: "  North Poblacion " });
+  assert.equal(updated.barangay, "North Poblacion");
+});
+
+test("switching between barangay-based sectors keeps the unchanged legacy barangay", async () => {
+  const updated = await updateUserProfile("u1", { userType: "Barangay Official", barangay: "North Poblacion" });
+  assert.equal(updated.userType, "Barangay Official");
+  assert.equal(updated.barangay, "North Poblacion");
+});
+
+test("a sector change that newly requires a barangay validates the barangay", async () => {
+  store.data = { ...store.data, userType: "Other", userTypeDetail: "Club", barangay: "North Poblacion" };
+  await assert.rejects(
+    updateUserProfile("u1", { userType: "Volunteer", userTypeDetail: "", barangay: "North Poblacion" }),
+    { message: "Please select a valid barangay in Bulan." },
+  );
+  assert.equal(store.data.userType, "Other");
+});

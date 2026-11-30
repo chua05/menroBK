@@ -7,6 +7,7 @@ const { MUNICIPALITY, PROVINCE } = require("../config/municipality");
 
 const users = db.collection("users");
 const clean = (value) => typeof value === "string" ? value.trim() : "";
+const BARANGAY_SECTORS = ["Barangay Official", "Volunteer"];
 const withCompleteness = (profile) => ({
   ...profile,
   profileComplete: isParticipantProfileComplete(profile),
@@ -92,11 +93,17 @@ async function updateUserProfile(uid, data = {}) {
     updates.contactNumber = contactNumber;
   }
   if (data.userType !== undefined || data.userTypeDetail !== undefined || data.barangay !== undefined) {
+    const nextUserType = data.userType ?? current.userType;
+    // Only check the Bulan dataset when the barangay actually changes or a sector
+    // change newly requires one, so legacy accounts can still save other fields.
+    const barangayChanged = data.barangay !== undefined && clean(data.barangay) !== clean(current.barangay);
+    const newlyRequiresBarangay = BARANGAY_SECTORS.includes(clean(nextUserType))
+      && !BARANGAY_SECTORS.includes(clean(current.userType));
     Object.assign(updates, validateParticipantProfile({
-      userType: data.userType ?? current.userType,
+      userType: nextUserType,
       userTypeDetail: data.userTypeDetail ?? current.userTypeDetail,
       barangay: data.barangay ?? current.barangay,
-    }, { verifyBarangay: data.barangay !== undefined }));
+    }, { verifyBarangay: barangayChanged || newlyRequiresBarangay }));
   }
   updates.profileComplete = isParticipantProfileComplete({ ...current, ...updates });
   updates.updatedAt = new Date();
