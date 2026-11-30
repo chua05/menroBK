@@ -7,10 +7,11 @@ const { db, getStorageBucket } = require("../config/firebase");
 const { resolveEvidenceStorageConfig } = require("../config/evidenceStorage");
 const { reserveRecordNumber, commitRecordNumber } = require("../utils/recordNumber.util");
 const { contract } = require("../utils/requestClassification.util");
-const { SAPLING_SPECIES, findSaplingSpecies } = require("../data/saplingSpecies");
+const { findSaplingSpecies } = require("../data/saplingSpecies");
 const monitoringLifecycle = require("./historicalMonitoringLifecycle.service");
 
 const COLLECTION = "historicalPlantingRecords";
+const INVENTORY_COLLECTION = "seedlingInventory";
 const OPERATIONS_COLLECTION = "historicalPlantingRecordOperations";
 // One document per exact-duplicate key (see exactDuplicateKey); active while its record is Recorded.
 const KEYS_COLLECTION = "historicalPlantingRecordKeys";
@@ -271,6 +272,8 @@ async function createHistoricalRecord(user, input, { now = new Date() } = {}) {
   requireAdmin(user);
   const { meta, fields } = splitMeta(input, ["confirmPossibleDuplicate"]);
   const { values, siteId, clientSubmissionId } = await resolveRecordInput(fields, { now });
+  values.treesPlanted = await assertInventorySpecies(values.treesPlanted);
+  values.duplicateKey = exactDuplicateKey({ siteDocId: values.plantingSite.id, ...values });
   const fingerprint = digest(JSON.stringify({ ...values, siteId }));
   const operationRef = clientSubmissionId ? db.collection(OPERATIONS_COLLECTION).doc(digest(`${user.uid}:${clientSubmissionId}`)) : null;
   // A retry of a confirmed save returns the saved record instead of being reported as its own duplicate.
@@ -336,6 +339,8 @@ async function updateHistoricalRecord(user, id, input, { now = new Date() } = {}
   const recordRef = db.collection(COLLECTION).doc(id);
   const before = await recordRef.get();
   if (!before.exists || before.data().recordType !== RECORD_TYPE) throw fail(404, "Historical record not found.");
+  values.treesPlanted = await assertInventorySpecies(values.treesPlanted, before.data().treesPlanted);
+  values.duplicateKey = exactDuplicateKey({ siteDocId: values.plantingSite.id, ...values });
   // Only a new site or date needs a fresh possible-duplicate confirmation; exact duplicates are always refused.
   const samePlace = before.data().plantingSite?.id === values.plantingSite.id && before.data().originalPlantingDate === values.originalPlantingDate;
   assertNoDuplicates(await findDuplicates({ siteDocId: values.plantingSite.id, originalPlantingDate: values.originalPlantingDate, duplicateKey: values.duplicateKey, excludeId: id }),
@@ -432,9 +437,44 @@ async function listHistoricalRecords(user, { cursor, limit } = {}) {
   return { records: page.map(doc => presentRecord(doc.id, doc.data())), nextCursor: snapshot.docs.length > pageSize ? page.at(-1).id : null };
 }
 
-function listOptions(user) {
+// Tree names offered for historical records: the distinct valid species in Seedling Inventory (any source type,
+// zero stock included). Read-only: nothing here reserves or deducts stock.
+async function inventorySpeciesOptions() {
+  const snapshot = await db.collection(INVENTORY_COLLECTION).get();
+  const byKey = new Map();
+  for (const doc of snapshot.docs) {
+    const data = doc.data();
+    if (!data || typeof data !== "object" || data.isDeleted === true || typeof data.species !== "string") continue;
+    const label = data.species.trim().replace(/\s+/g, " ");
+    if (!label) continue;
+    const catalog = findSaplingSpecies(label);
+    const treeName = catalog?.treeName || label, key = normalizedName(treeName);
+    const scientificName = catalog?.scientificName || (typeof data.scientificName === "string" && data.scientificName.trim()) || null;
+    const known = byKey.get(key);
+    if (!known) byKey.set(key, { treeName, scientificName });
+    else if (!known.scientificName && scientificName) known.scientificName = scientificName;
+  }
+  return [...byKey.values()].sort((a, b) => a.treeName.localeCompare(b.treeName));
+}
+
+// New or changed tree names must exist in inventory. Names already stored on the record being edited are preserved.
+async function assertInventorySpecies(treesPlanted, existingTrees = []) {
+  const allowed = new Map((await inventorySpeciesOptions()).map(row => [normalizedName(row.treeName), row]));
+  const preserved = new Set((Array.isArray(existingTrees) ? existingTrees : []).map(row => normalizedName(row?.treeName)));
+  treesPlanted.forEach((row, index) => {
+    if (allowed.has(normalizedName(row.treeName)) || preserved.has(normalizedName(row.treeName))) return;
+    const message = "Select a tree from the seedling inventory.";
+    throw fail(400, message, { [`treesPlanted.${index}.treeName`]: message });
+  });
+  return treesPlanted.map(row => {
+    const match = allowed.get(normalizedName(row.treeName));
+    return match ? { ...row, treeName: match.treeName, scientificName: match.scientificName || row.scientificName } : row;
+  });
+}
+
+async function listOptions(user) {
   requireViewer(user);
-  return { purposes: [...contract.purposes], referenceTypes: [...REFERENCE_TYPES], speciesCatalog: SAPLING_SPECIES.map(row => ({ ...row })),
+  return { purposes: [...contract.purposes], referenceTypes: [...REFERENCE_TYPES], speciesCatalog: await inventorySpeciesOptions(),
     documentTypes: [...DOCUMENT_TYPES], limits: { ...LIMITS }, recordStatus: RECORD_STATUS.RECORDED, recordStatuses: Object.values(RECORD_STATUS) };
 }
 

@@ -13,6 +13,7 @@ const { historicalLifecycleId } = require("../src/services/historicalMonitoringL
 const admin = { uid: "admin-1", fullName: "MENRO Admin", role: "admin" };
 const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Manila", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
 const reporters = ["staff-field-1", "staff-field-2"];
+for (const species of ["Narra", "Bakawan"]) memory.records("seedlingInventory").set(`inv-${species}`, { species, currentQuantity: 0, isDeleted: false });
 memory.records("sites").set("site-1", { siteId: "SITE-2024-001", siteName: "Mangrove Park", barangay: "Zone 1", latitude: 12.67, longitude: 123.87, status: "active" });
 memory.records("users").set("staff-reviewer", { role: "staff", status: "active" });
 memory.records("users").set("admin-1", { role: "admin", status: "active" });

@@ -17,6 +17,7 @@ test.after(async () => { server.closeAllConnections(); await new Promise(resolve
 const call = (role, path = "", options = {}) => fetch(`${base}${path}`, { ...options, headers: { ...(role ? { Authorization: `Bearer ${role}` } : {}), ...(typeof options.body === "string" ? { "content-type": "application/json" } : {}), ...options.headers } });
 const post = (role, body) => call(role, "", { method: "POST", body: JSON.stringify(body) });
 
+for (const species of ["Narra", "Bakawan"]) memory.records("seedlingInventory").set(`inv-${species}`, { species, currentQuantity: 0, isDeleted: false });
 memory.records("sites").set("site-1", { siteId: "SITE-2024-001", siteName: "Mangrove Park", barangay: "Zone 1 (Poblacion)", latitude: "12.67", longitude: 123.87, status: "active" });
 memory.records("sites").set("site-archived", { siteName: "Old Site", barangay: "Zone 2", latitude: 12.6, longitude: 123.8, status: "archived" });
 memory.records("seedlingRequests").set("req-doc", { requestNumber: "REQ-2025-004", status: "Released" });
