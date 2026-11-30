@@ -125,15 +125,15 @@ function referenceInputs(input) {
   });
 }
 
-// Absent: undefined (create defaults to "no recorded monitoring data"; edit keeps the stored marker).
+// Absent: undefined (an Add is refused without it; an edit keeps the stored marker, and older records stay unstated).
 function previousMonitoring(input) {
   const status = input.previousMonitoringStatus, notesGiven = input.previousMonitoringNotes !== undefined;
   if (status === undefined) {
-    if (notesGiven) throw fail(400, "Select whether the planting was monitored before.", { previousMonitoringStatus: "Select whether the planting was monitored before." });
+    if (notesGiven) throw fail(400, "Select whether the planting was monitored before it was encoded.", { previousMonitoringStatus: "Select whether the planting was monitored before it was encoded." });
     return undefined;
   }
   if (!Object.values(PREVIOUS_MONITORING).includes(status)) {
-    throw fail(400, "Select whether the planting was monitored before.", { previousMonitoringStatus: "Select whether the planting was monitored before." });
+    throw fail(400, "Select whether the planting was monitored before it was encoded.", { previousMonitoringStatus: "Select whether the planting was monitored before it was encoded." });
   }
   const notes = text(input, "previousMonitoringNotes", { max: PREVIOUS_MONITORING_NOTES_MAX, label: "Previous monitoring notes" });
   if (status === PREVIOUS_MONITORING.OUTSIDE_SYSTEM && !notes) {
@@ -297,7 +297,10 @@ async function createHistoricalRecord(user, input, { now = new Date() } = {}) {
   requireAdmin(user);
   const { meta, fields } = splitMeta(input, ["confirmPossibleDuplicate"]);
   const { values, siteId, clientSubmissionId } = await resolveRecordInput(fields, { now });
-  if (values.previousMonitoringStatus === undefined) Object.assign(values, { previousMonitoringStatus: PREVIOUS_MONITORING.NONE, previousMonitoringNotes: "" });
+  // An Add states explicitly whether the planting was monitored before; nothing is defaulted.
+  if (values.previousMonitoringStatus === undefined) {
+    throw fail(400, "Select whether the planting was monitored before it was encoded.", { previousMonitoringStatus: "Select whether the planting was monitored before it was encoded." });
+  }
   values.treesPlanted = await assertInventorySpecies(values.treesPlanted);
   values.duplicateKey = exactDuplicateKey({ siteDocId: values.plantingSite.id, ...values });
   const fingerprint = digest(JSON.stringify({ ...values, siteId }));

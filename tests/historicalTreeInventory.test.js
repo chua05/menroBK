@@ -26,7 +26,7 @@ inv.set("e", { species: "   ", currentQuantity: 5, isDeleted: false });
 inv.set("f", { currentQuantity: 5 });
 inv.set("g", { species: "Kamagong", currentQuantity: 3 });
 const body = (overrides = {}) => ({ plantingEventName: "Hist", originalPlantingDate: "2019-06-05", plantingPurpose: "Reforestation / Mangrove / Riverbank / Slope",
-  siteId: "site-1", organizer: "Council", treesPlanted: [{ treeName: "Narra", quantity: 5 }], sourceOfInformation: "Report", existingReferences: [], ...overrides });
+  siteId: "site-1", organizer: "Council", treesPlanted: [{ treeName: "Narra", quantity: 5 }], sourceOfInformation: "Report", existingReferences: [], previousMonitoringStatus: "NO_RECORDED_MONITORING_DATA", ...overrides });
 const names = async role => (await (await call(role, "/options")).json()).data.speciesCatalog.map(row => row.treeName);
 const stock = () => JSON.stringify([...inv]);
 

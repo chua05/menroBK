@@ -22,7 +22,7 @@ test.after(async () => { for (const id of reporters) await fs.rm(path.join(proce
 const input = (overrides = {}) => ({
   plantingEventName: "2019 Coastal Planting", originalPlantingDate: "2019-06-05", plantingPurpose: "Reforestation / Mangrove / Riverbank / Slope",
   siteId: "site-1", treesPlanted: [{ treeName: "Narra", quantity: 30 }, { treeName: "Bakawan", quantity: 20 }],
-  sourceOfInformation: "MENRO 2019 report", ...overrides,
+  sourceOfInformation: "MENRO 2019 report", previousMonitoringStatus: "NO_RECORDED_MONITORING_DATA", ...overrides,
 });
 let hash = 0;
 const assessment = (record, overrides = {}) => ({

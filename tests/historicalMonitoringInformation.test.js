@@ -44,7 +44,7 @@ let seq = 0;
 const input = (overrides = {}) => ({
   plantingEventName: `Historical Planting ${++seq}`, originalPlantingDate: new Date(Date.UTC(2010, 0, 1) + seq * 86_400_000).toISOString().slice(0, 10), plantingPurpose: "Reforestation / Mangrove / Riverbank / Slope",
   siteId: "site-1", treesPlanted: [{ treeName: "Narra", quantity: 30 }, { treeName: "Bakawan", quantity: 20 }],
-  sourceOfInformation: "MENRO 2019 report", ...overrides,
+  sourceOfInformation: "MENRO 2019 report", previousMonitoringStatus: "NO_RECORDED_MONITORING_DATA", ...overrides,
 });
 let hash = 0;
 const assessment = (record, overrides = {}) => ({
@@ -57,13 +57,16 @@ const assessment = (record, overrides = {}) => ({
 const lifecycleOf = record => memory.records("monitoringRecords").get(record.monitoringLifecycleId);
 const lifecyclesFor = id => [...memory.records("monitoringRecords").values()].filter(row => row.historicalRecordId === id);
 
-test("without previous monitoring: saved as 'no recorded monitoring data', no fabricated results, still eligible", async () => {
-  const defaulted = await records.createHistoricalRecord(admin, input());
-  assert.equal(defaulted.previousMonitoringStatus, "NO_RECORDED_MONITORING_DATA", "an Add without a choice records no monitoring data");
-  assert.equal(defaulted.previousMonitoringNotes, "");
+test("without previous monitoring: an explicit 'no recorded monitoring data' choice, no fabricated results, still eligible", async () => {
+  const counter = JSON.stringify([...memory.records("counters")]);
+  await assert.rejects(records.createHistoricalRecord(admin, input({ previousMonitoringStatus: undefined })),
+    error => error.status === 400 && error.fieldErrors?.previousMonitoringStatus === "Select whether the planting was monitored before it was encoded.",
+    "an Add must state the choice; nothing is defaulted");
+  assert.equal(JSON.stringify([...memory.records("counters")]), counter, "a refused Add reserves no record number");
   const explicit = await records.createHistoricalRecord(admin, input({ previousMonitoringStatus: "NO_RECORDED_MONITORING_DATA" }));
   assert.equal(explicit.previousMonitoringStatus, "NO_RECORDED_MONITORING_DATA");
-  for (const record of [defaulted, explicit]) {
+  assert.equal(explicit.previousMonitoringNotes, "");
+  for (const record of [explicit]) {
     const lifecycle = lifecycleOf(record);
     assert.deepEqual(lifecycle.history, [], "no observation is fabricated");
     assert.equal(lifecycle.monitoringStatus, "Not Yet Monitored");
@@ -100,7 +103,7 @@ test("with previous monitoring: the marker and notes are stored as reference onl
 
 test("edits keep, change and audit the marker; legacy records are not back-filled", async () => {
   const record = await records.createHistoricalRecord(admin, input());
-  const base = input({ plantingEventName: record.plantingEventName, originalPlantingDate: record.originalPlantingDate });
+  const base = input({ plantingEventName: record.plantingEventName, originalPlantingDate: record.originalPlantingDate, previousMonitoringStatus: undefined });
   const kept = await records.updateHistoricalRecord(admin, record.id, { ...base, remarks: "Logbook p.4", editReason: "Note", expectedVersion: 1 });
   assert.equal(kept.previousMonitoringStatus, "NO_RECORDED_MONITORING_DATA", "an edit without the field keeps the stored marker");
   assert.deepEqual(kept.changeHistory.at(-1).changedFields, ["remarks"]);
@@ -112,7 +115,7 @@ test("edits keep, change and audit the marker; legacy records are not back-fille
   const legacy = await records.createHistoricalRecord(admin, input());
   const stored = memory.records("historicalPlantingRecords").get(legacy.id);
   delete stored.previousMonitoringStatus; delete stored.previousMonitoringNotes;
-  const edited = await records.updateHistoricalRecord(admin, legacy.id, { ...input({ plantingEventName: legacy.plantingEventName, originalPlantingDate: legacy.originalPlantingDate }), remarks: "x", editReason: "Note", expectedVersion: 1 });
+  const edited = await records.updateHistoricalRecord(admin, legacy.id, { ...input({ plantingEventName: legacy.plantingEventName, originalPlantingDate: legacy.originalPlantingDate, previousMonitoringStatus: undefined }), remarks: "x", editReason: "Note", expectedVersion: 1 });
   assert.equal("previousMonitoringStatus" in edited, false, "nothing is claimed for a record saved before the marker existed");
 });
 

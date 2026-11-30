@@ -94,7 +94,7 @@ New fields on the historical record only (no new collection, no new observation 
 
 | Field | Values | Rules |
 |---|---|---|
-| `previousMonitoringStatus` | `"NO_RECORDED_MONITORING_DATA"` / `"MONITORED_OUTSIDE_SYSTEM"` | Optional input. On create, absent → `NO_RECORDED_MONITORING_DATA` (records "no recorded monitoring data" without fabricating results). On edit, absent → the stored value is kept (legacy records without the field stay "Not stated"; nothing is back-filled). Any other value → 400. |
+| `previousMonitoringStatus` | `"NO_RECORDED_MONITORING_DATA"` / `"MONITORED_OUTSIDE_SYSTEM"` | **Required on create**: an Add without it is refused (400, nothing written, no record number reserved); nothing is defaulted, so "no recorded monitoring data" is always an explicit Admin statement. On edit, absent → the stored value is kept (legacy records without the field stay "Not stated"; nothing is back-filled and no choice is forced). Any other value → 400. |
 | `previousMonitoringNotes` | text ≤ 1000 | Required with `MONITORED_OUTSIDE_SYSTEM` (who monitored, when, where the results are kept); must be empty with `NO_RECORDED_MONITORING_DATA`. Reference text only: never parsed into counts, never shown as survival. |
 
 Relationships (unchanged): record ⇄ lifecycle via `monitoringLifecycleId` / `historicalRecordId`; lifecycle →
@@ -116,21 +116,24 @@ remarks — unchanged. New section **"4. Survival Monitoring Information"** plac
   for this site", species × quantity list, Total Trees Planted, documents selected/attached, and the monitoring
   eligibility outcome ("Registered for Tree Survival Monitoring as Not Yet Monitored when saved" or the missing
   item).
-* **Previous Monitoring** (radio, required): "No recorded monitoring data" (default on Add) / "Monitored before
-  encoding (results kept outside this system)". Conditional **Previous Monitoring Notes** textarea appears only
+* **Previous Monitoring** (radio): "No recorded monitoring data" / "Monitored before encoding (results kept
+  outside this system)". Nothing is pre-selected on Add and a choice is required before saving; when editing an
+  older record without a marker it shows "(Not stated)" and is not required unless the Admin selects a value. Conditional **Previous Monitoring Notes** textarea appears only
   for the second choice. Helper text: survival results are recorded by MENRO Staff as field assessments in
   Survival Monitoring and count only after Admin approval.
 * **On Edit, linked lifecycle** (read-only): Monitoring ID, Monitoring Status, period, and the **latest
   Admin-approved assessment** (date, trees checked, healthy, damaged (living), dead, coverage, survival rate).
-  Survival rate is shown read-only from the stored approved figures and computed client-side with the same
-  formula only for display consistency. Pending/returned assessments are never shown as results.
+  "Approved" mirrors `isValidatedMonitoringObservation`: workflowVersion ≥ 2, official, `reviewStatus Approved`,
+  `adminDecision Approve`, and both `adminDecidedBy` and `adminDecidedAt` recorded. The latest is chosen by
+  monitoring date, ties broken by the latest `adminDecidedAt`. The stored `survivalRate` is shown when present;
+  only if it is missing is it computed with the same formula. Pending/returned assessments are never shown.
 
 Record details show the Previous Monitoring marker and notes in the Tree Survival Monitoring section, plus the
 latest approved assessment's survival rate.
 
 ## 6. Validation rules
 
-Implemented here: marker value allowlist; notes required/forbidden by marker; notes length ≤ 1000; any
+Implemented here: marker required on create (frontend message and backend 400); marker value allowlist; notes required/forbidden by marker; notes length ≤ 1000; any
 monitoring-count fields (`healthyCount`, `totalMonitored`, `monitoredDate`, …) in the historical payload are
 refused as unsupported fields (one entry path for observations).
 Kept from the existing assessment workflow (covered by tests here, not re-implemented): date not in future;

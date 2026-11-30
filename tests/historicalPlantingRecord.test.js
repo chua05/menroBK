@@ -25,7 +25,7 @@ memory.records("distributions").set("DIST-2025-002", { distributionNumber: "DIST
 const valid = (overrides = {}) => ({
   plantingEventName: "2019 Coastal Cleanup Planting", originalPlantingDate: "2019-06-05", plantingPurpose: "Reforestation / Mangrove / Riverbank / Slope",
   siteId: "site-1", organizer: "Barangay Council", treesPlanted: [{ treeName: "narra", quantity: 30 }, { treeName: "Bakawan", quantity: "20" }],
-  sourceOfInformation: "MENRO 2019 accomplishment report", existingReferences: [{ type: "request", reference: "REQ-2025-004" }], remarks: "Encoded from archives", ...overrides,
+  sourceOfInformation: "MENRO 2019 accomplishment report", existingReferences: [{ type: "request", reference: "REQ-2025-004" }], remarks: "Encoded from archives", previousMonitoringStatus: "NO_RECORDED_MONITORING_DATA", ...overrides,
 });
 const snapshotOf = name => JSON.stringify([...memory.records(name)]);
 
