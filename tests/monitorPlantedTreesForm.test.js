@@ -1,7 +1,69 @@
-const test=require("node:test"),assert=require("node:assert/strict");
-const tables=new Map(),table=n=>tables.get(n)||(tables.set(n,new Map()),tables.get(n));const ref=(c,id)=>({id,collectionName:c,get:async()=>{const v=table(c).get(id);return{id,exists:v!==undefined,data:()=>v,ref:ref(c,id)}}});const db={collection:c=>{const filters=[],orders=[];let max=Infinity,cursor=null;const query={doc:id=>ref(c,id),where:(field,operator,value)=>{filters.push([field,operator,value]);return query},orderBy:(field,direction="asc")=>{orders.push([field,direction]);return query},limit:value=>{max=Number(value);return query},startAfter:doc=>{cursor=doc.id;return query},get:async()=>{let rows=[...table(c)].filter(([,v])=>filters.every(([f,o,x])=>o==="=="&&v[f]===x));rows.sort((a,b)=>{for(const [field,direction] of orders){const av=field==="__name__"?a[0]:a[1][field],bv=field==="__name__"?b[0]:b[1][field];const cmp=String(av??"").localeCompare(String(bv??""));if(cmp)return direction==="desc"?-cmp:cmp}return 0});if(cursor){const at=rows.findIndex(([id])=>id===cursor);rows=at<0?[]:rows.slice(at+1)}return{docs:rows.slice(0,max).map(([id,v])=>({id,data:()=>v,ref:ref(c,id)})),empty:rows.length===0}}};return query},runTransaction:async fn=>{const w=[],tx={get:r=>r.get(),create:(r,v)=>w.push([r,v,false]),update:(r,v)=>w.push([r,v,true])};await fn(tx);w.forEach(([r,v,u])=>table(r.collectionName).set(r.id,u?{...table(r.collectionName).get(r.id),...v}:v));}};
-let enabled=true,provisionalAllowed=true;const fp=require.resolve("../src/config/firebase"),cp=require.resolve("../src/config/verifiedPlantingCohort");require.cache[fp]={exports:{db}};require.cache[cp]={exports:{resolveVerifiedPlantingCohortConfig:()=>({enabled,provisionalSamplingAllowed:provisionalAllowed,provisionalSamplingPolicy:"test-only-ceil-10-percent-min-1-v1"})}};const s=require("../src/services/sampleMonitoringVisit.service");
-function seed(){tables.clear();enabled=true;table("verifiedPlantingCohorts").set("c",{source:{siteId:"site"},samplingPlan:{status:"APPROVED",version:1},baseline:{approvalStatus:"APPROVED",sampleUnits:[{permanentId:"TREE-001"},{permanentId:"TREE-002"}]}})}
+const test = require("node:test"), assert = require("node:assert/strict");
+
+// In-memory Firestore stand-in (same behaviour as tests/sampleMonitoringVisit.test.js): collections of documents,
+// equality filters, ordering, limits, cursors and transactions that apply their writes after the callback.
+const tables = new Map();
+const table = name => tables.get(name) || (tables.set(name, new Map()), tables.get(name));
+const ref = (collectionName, id) => ({
+  id,
+  collectionName,
+  get: async () => {
+    const value = table(collectionName).get(id);
+    return { id, exists: value !== undefined, data: () => value, ref: ref(collectionName, id) };
+  },
+});
+const db = {
+  collection: name => {
+    const filters = [], orders = [];
+    let max = Infinity, cursor = null;
+    const query = {
+      doc: id => ref(name, id),
+      where: (field, operator, value) => { filters.push([field, operator, value]); return query; },
+      orderBy: (field, direction = "asc") => { orders.push([field, direction]); return query; },
+      limit: value => { max = Number(value); return query; },
+      startAfter: doc => { cursor = doc.id; return query; },
+      get: async () => {
+        let rows = [...table(name)].filter(([, value]) => filters.every(([field, operator, expected]) => operator === "==" && value[field] === expected));
+        rows.sort((a, b) => {
+          for (const [field, direction] of orders) {
+            const left = field === "__name__" ? a[0] : a[1][field], right = field === "__name__" ? b[0] : b[1][field];
+            const compared = String(left ?? "").localeCompare(String(right ?? ""));
+            if (compared) return direction === "desc" ? -compared : compared;
+          }
+          return 0;
+        });
+        if (cursor) {
+          const at = rows.findIndex(([id]) => id === cursor);
+          rows = at < 0 ? [] : rows.slice(at + 1);
+        }
+        return { docs: rows.slice(0, max).map(([id, value]) => ({ id, data: () => value, ref: ref(name, id) })), empty: rows.length === 0 };
+      },
+    };
+    return query;
+  },
+  runTransaction: async callback => {
+    const writes = [];
+    const tx = { get: target => target.get(), create: (target, value) => writes.push([target, value, false]), update: (target, value) => writes.push([target, value, true]) };
+    await callback(tx);
+    writes.forEach(([target, value, merge]) => table(target.collectionName).set(target.id,
+      merge ? { ...table(target.collectionName).get(target.id), ...value } : value));
+  },
+};
+
+// The real visit service, with only Firestore and the cohort feature configuration replaced.
+let enabled = true;
+const provisionalAllowed = true;
+require.cache[require.resolve("../src/config/firebase")] = { exports: { db } };
+require.cache[require.resolve("../src/config/verifiedPlantingCohort")] = { exports: {
+  resolveVerifiedPlantingCohortConfig: () => ({ enabled, provisionalSamplingAllowed: provisionalAllowed, provisionalSamplingPolicy: "test-only-ceil-10-percent-min-1-v1" }),
+} };
+const s = require("../src/services/sampleMonitoringVisit.service");
+function seed() {
+  tables.clear();
+  enabled = true;
+  table("verifiedPlantingCohorts").set("c", { source: { siteId: "site" }, samplingPlan: { status: "APPROVED", version: 1 },
+    baseline: { approvalStatus: "APPROVED", sampleUnits: [{ permanentId: "TREE-001" }, { permanentId: "TREE-002" }] } });
+}
 // Task 6 (Monitor Planted Trees form audit): regression checks of the real save/submit service and validation
 // behind the form's Save Draft and Submit Monitoring Visit buttons. No production data or emulator is touched.
 const assessments=[{sampleId:"TREE-001",condition:"Healthy",heightCentimeters:120},{sampleId:"TREE-002",condition:"Dead",remarks:"Dried out"}];
