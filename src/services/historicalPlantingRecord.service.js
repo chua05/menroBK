@@ -29,7 +29,11 @@ const LIMITS = Object.freeze({
 });
 const INPUT_FIELDS = new Set(["plantingEventName", "originalPlantingDate", "plantingPurpose", "plantingPurposeDetail", "siteId",
   "organizer", "treesPlanted", "totalTreesPlanted", "sourceOfInformation", "seedlingSource", "existingReferences", "remarks",
-  "clientSubmissionId"]);
+  "clientSubmissionId", "previousMonitoringStatus", "previousMonitoringNotes"]);
+// Whether the planting was monitored before it was encoded. A marker with reference notes only: survival results
+// are recorded solely by MENRO Staff field assessments in Survival Monitoring and count only after Admin approval.
+const PREVIOUS_MONITORING = Object.freeze({ NONE: "NO_RECORDED_MONITORING_DATA", OUTSIDE_SYSTEM: "MONITORED_OUTSIDE_SYSTEM" });
+const PREVIOUS_MONITORING_NOTES_MAX = 1000;
 
 const fail = (status, message, fieldErrors) => Object.assign(new Error(message), { status, ...(fieldErrors ? { fieldErrors } : {}) });
 const safeId = value => typeof value === "string" && /^[A-Za-z0-9_-]{1,128}$/.test(value);
@@ -121,6 +125,26 @@ function referenceInputs(input) {
   });
 }
 
+// Absent: undefined (create defaults to "no recorded monitoring data"; edit keeps the stored marker).
+function previousMonitoring(input) {
+  const status = input.previousMonitoringStatus, notesGiven = input.previousMonitoringNotes !== undefined;
+  if (status === undefined) {
+    if (notesGiven) throw fail(400, "Select whether the planting was monitored before.", { previousMonitoringStatus: "Select whether the planting was monitored before." });
+    return undefined;
+  }
+  if (!Object.values(PREVIOUS_MONITORING).includes(status)) {
+    throw fail(400, "Select whether the planting was monitored before.", { previousMonitoringStatus: "Select whether the planting was monitored before." });
+  }
+  const notes = text(input, "previousMonitoringNotes", { max: PREVIOUS_MONITORING_NOTES_MAX, label: "Previous monitoring notes" });
+  if (status === PREVIOUS_MONITORING.OUTSIDE_SYSTEM && !notes) {
+    throw fail(400, "Describe who monitored the planting and where the results are kept.", { previousMonitoringNotes: "Describe who monitored the planting and where the results are kept." });
+  }
+  if (status === PREVIOUS_MONITORING.NONE && notes) {
+    throw fail(400, "Previous monitoring notes apply only to a planting monitored before.", { previousMonitoringNotes: "Remove these notes or select that the planting was monitored before." });
+  }
+  return { previousMonitoringStatus: status, previousMonitoringNotes: notes };
+}
+
 // Pure validation of the submitted fields; site and references are resolved against Firestore afterwards.
 function normalizeHistoricalRecordInput(input, { now = new Date() } = {}) {
   if (!input || typeof input !== "object" || Array.isArray(input)) throw fail(400, "Historical record data is required.");
@@ -139,6 +163,7 @@ function normalizeHistoricalRecordInput(input, { now = new Date() } = {}) {
     seedlingSource: text(input, "seedlingSource", { max: LIMITS.seedlingSource, label: "Seedling source" }),
     references: referenceInputs(input),
     remarks: text(input, "remarks", { max: LIMITS.remarks, label: "Remarks" }),
+    ...previousMonitoring(input),
     clientSubmissionId: input.clientSubmissionId,
   };
 }
@@ -272,6 +297,7 @@ async function createHistoricalRecord(user, input, { now = new Date() } = {}) {
   requireAdmin(user);
   const { meta, fields } = splitMeta(input, ["confirmPossibleDuplicate"]);
   const { values, siteId, clientSubmissionId } = await resolveRecordInput(fields, { now });
+  if (values.previousMonitoringStatus === undefined) Object.assign(values, { previousMonitoringStatus: PREVIOUS_MONITORING.NONE, previousMonitoringNotes: "" });
   values.treesPlanted = await assertInventorySpecies(values.treesPlanted);
   values.duplicateKey = exactDuplicateKey({ siteDocId: values.plantingSite.id, ...values });
   const fingerprint = digest(JSON.stringify({ ...values, siteId }));
@@ -325,7 +351,8 @@ async function createHistoricalRecord(user, input, { now = new Date() } = {}) {
 }
 
 const EDITABLE_FIELDS = ["plantingEventName", "originalPlantingDate", "plantingPurpose", "plantingPurposeDetail", "plantingSite", "barangay", "coordinates",
-  "organizer", "treesPlanted", "totalTreesPlanted", "sourceOfInformation", "seedlingSource", "existingReferences", "remarks"];
+  "organizer", "treesPlanted", "totalTreesPlanted", "sourceOfInformation", "seedlingSource", "existingReferences", "remarks",
+  "previousMonitoringStatus", "previousMonitoringNotes"];
 
 // MENRO Admin corrects a Recorded record. Every change keeps who, when, why and which fields changed.
 async function updateHistoricalRecord(user, id, input, { now = new Date() } = {}) {
@@ -351,7 +378,8 @@ async function updateHistoricalRecord(user, id, input, { now = new Date() } = {}
     const current = doc.data();
     if (current.recordStatus !== RECORD_STATUS.RECORDED) throw fail(409, "Restore the archived record before editing it.");
     if (Number(current.version || 1) !== expectedVersion) throw fail(409, "This historical record was changed by someone else. Refresh it before editing.");
-    const changedFields = EDITABLE_FIELDS.filter(field => JSON.stringify(current[field] ?? null) !== JSON.stringify(values[field] ?? null));
+    // A marker left out of the edit keeps the stored one (records saved before it existed are not back-filled).
+    const changedFields = EDITABLE_FIELDS.filter(field => field in values && JSON.stringify(current[field] ?? null) !== JSON.stringify(values[field] ?? null));
     if (!changedFields.length) throw fail(400, "No changes were made to the historical record.");
     const keyChanged = current.duplicateKey !== values.duplicateKey;
     const newKeyRef = keyChanged ? await readDuplicateKey(transaction, values.duplicateKey, id) : null;
@@ -474,7 +502,7 @@ async function assertInventorySpecies(treesPlanted, existingTrees = []) {
 
 async function listOptions(user) {
   requireViewer(user);
-  return { purposes: [...contract.purposes], referenceTypes: [...REFERENCE_TYPES], speciesCatalog: await inventorySpeciesOptions(),
+  return { purposes: [...contract.purposes], previousMonitoringStatuses: Object.values(PREVIOUS_MONITORING), referenceTypes: [...REFERENCE_TYPES], speciesCatalog: await inventorySpeciesOptions(),
     documentTypes: [...DOCUMENT_TYPES], limits: { ...LIMITS }, recordStatus: RECORD_STATUS.RECORDED, recordStatuses: Object.values(RECORD_STATUS) };
 }
 
@@ -564,7 +592,7 @@ async function streamSupportingDocument(user, id, documentId, response) {
 }
 
 module.exports = {
-  COLLECTION, RECORD_TYPE, RECORD_STATUS, LIMITS,
+  COLLECTION, RECORD_TYPE, RECORD_STATUS, LIMITS, PREVIOUS_MONITORING,
   normalizeHistoricalRecordInput,
   createHistoricalRecord, getHistoricalRecord, listHistoricalRecords, listOptions, updateHistoricalRecord,
   archiveHistoricalRecord: (user, id, input, options) => setHistoricalRecordArchived(user, id, input, true, options),
