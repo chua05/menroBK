@@ -47,3 +47,17 @@ test("MENRO email templates contain dynamic escaped names and the verification C
   assert.match(welcome.text, /Hello Juan,/);
   assert.match(welcome.text, /Please verify your email address before accessing your account/);
 });
+
+test("verification email uses the MENRO account wording, a security notice and no secrets", () => {
+  const email = verificationEmail({ displayName: "Juan", verificationUrl: "https://menro.example/verify-email?mode=verifyEmail&oobCode=abc" });
+  assert.equal(email.subject, "Verify Your MENRO Account");
+  for (const body of [email.text, email.html]) {
+    assert.match(body, /Thank you for creating an account with the MENRO Bulan Reforestation Monitoring System\./);
+    assert.match(body, /Please verify your email address to activate your account and access the system\./);
+    assert.match(body, /If you did not create this account, you may ignore this message\./);
+    assert.match(body, /MENRO will never ask for your password/);
+    assert.doesNotMatch(body, /password:/i);
+  }
+  assert.match(email.html, /Verify Email Address/);
+  assert.match(email.text, /oobCode=abc/);
+});

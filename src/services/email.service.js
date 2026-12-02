@@ -33,28 +33,32 @@ function getMailConfiguration(env = process.env) {
   };
 }
 
+const VERIFICATION_SECURITY_NOTICE = "For your security, this link can be used only once and expires after a limited time. MENRO will never ask for your password by email.";
+
 function verificationEmail({ displayName, verificationUrl }) {
   const name = escapeHtml(displayName || "there");
   const url = escapeHtml(verificationUrl);
   return {
-    subject: "Verify your MENRO Bulan email address",
+    subject: "Verify Your MENRO Account",
     text: [
       "MENRO Bulan",
       "",
       `Hello ${clean(displayName) || "there"},`,
       "",
-      "Thank you for creating your MENRO account.",
+      "Thank you for creating an account with the MENRO Bulan Reforestation Monitoring System.",
       "",
-      "Please verify your email address to complete your registration.",
+      "Please verify your email address to activate your account and access the system.",
       "",
       verificationUrl,
       "",
-      "If you did not create this account, you can safely ignore this email.",
+      "If you did not create this account, you may ignore this message.",
+      "",
+      VERIFICATION_SECURITY_NOTICE,
       "",
       "Municipal Environment and Natural Resources Office",
       "Bulan, Sorsogon",
     ].join("\n"),
-    html: `<!doctype html><html><body style="margin:0;background:#f2f7f3;font-family:Arial,sans-serif;color:#173b2a"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:32px 16px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#fff;border-radius:14px;overflow:hidden;border:1px solid #dce8df"><tr><td style="padding:24px 32px;background:#176b3a;color:#fff"><strong style="font-size:22px">MENRO Bulan</strong></td></tr><tr><td style="padding:32px"><p style="font-size:17px">Hello ${name},</p><p>Thank you for creating your MENRO account.</p><p>Please verify your email address to complete your registration.</p><p style="padding:18px 0;text-align:center"><a href="${url}" style="display:inline-block;padding:13px 22px;border-radius:8px;background:#178447;color:#fff;text-decoration:none;font-weight:700">Verify Email Address</a></p><p style="font-size:13px;color:#52645a">If you did not create this account, you can safely ignore this email.</p><p style="margin-top:28px;font-size:13px;color:#52645a">Municipal Environment and Natural Resources Office<br>Bulan, Sorsogon</p></td></tr></table></td></tr></table></body></html>`,
+    html: `<!doctype html><html><body style="margin:0;background:#f2f7f3;font-family:Arial,sans-serif;color:#173b2a"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:32px 16px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#fff;border-radius:14px;overflow:hidden;border:1px solid #dce8df"><tr><td style="padding:24px 32px;background:#176b3a;color:#fff"><strong style="font-size:22px">MENRO Bulan</strong></td></tr><tr><td style="padding:32px"><h1 style="margin:0 0 16px;font-size:20px;color:#176b3a">Verify Your MENRO Account</h1><p style="font-size:17px">Hello ${name},</p><p>Thank you for creating an account with the MENRO Bulan Reforestation Monitoring System.</p><p>Please verify your email address to activate your account and access the system.</p><p style="padding:18px 0;text-align:center"><a href="${url}" style="display:inline-block;padding:13px 22px;border-radius:8px;background:#178447;color:#fff;text-decoration:none;font-weight:700">Verify Email Address</a></p><p style="font-size:13px;color:#52645a">If you did not create this account, you may ignore this message.</p><p style="font-size:13px;color:#52645a">${VERIFICATION_SECURITY_NOTICE}</p><p style="margin-top:28px;font-size:13px;color:#52645a">Municipal Environment and Natural Resources Office<br>Bulan, Sorsogon</p></td></tr></table></td></tr></table></body></html>`,
   };
 }
 

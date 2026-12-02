@@ -231,19 +231,23 @@ const register = async (req, res) => {
 
 };
 
+const VERIFICATION_EMAIL_FAILED = "We couldn't send your verification email. Please try again later or contact MENRO support.";
+
 const resendVerification = async (req, res) => {
   try {
     const result = await authService.resendVerificationEmail(req.user.uid);
     if (result.alreadyVerified) {
       return sendSuccess(res, 200, "Email address is already verified.", result);
     }
+    // The code lets the frontend fall back to Firebase's own verification sender;
+    // the message stays free of configuration details for ordinary users.
     if (!result.sent) {
-      return sendError(res, 503, "Verification email delivery is not configured. Please contact the administrator.");
+      return sendError(res, 503, VERIFICATION_EMAIL_FAILED, { code: result.reason || "EMAIL_PROVIDER_NOT_CONFIGURED" });
     }
     return sendSuccess(res, 200, "Verification email sent.", { sent: true });
   } catch (error) {
     console.error("Verification email resend failed:", error.code || error.message);
-    return sendError(res, 502, "Unable to send the verification email right now.");
+    return sendError(res, 502, VERIFICATION_EMAIL_FAILED, { code: "EMAIL_DELIVERY_FAILED" });
   }
 };
 
