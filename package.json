@@ -45,7 +45,7 @@
     "yazl": "^3.3.1"
   },
   "devDependencies": {
-    "nodemon": "^3.1.14",
+    "nodemon": "3.1.11",
     "pdf-lib": "^1.17.1"
   }
 }
