@@ -52,6 +52,44 @@ require.cache[firebasePath] = {
   exports: { db },
 };
 const service = require("../src/services/generatedReport.service");
+const { REPORTS, toDocx, toPdf } = require("../src/services/reportDocuments.service");
+const sharp = require("sharp");
+const fs = require("node:fs/promises");
+const path = require("node:path");
+const { UPLOAD_ROOT } = require("../src/config/uploadRoot");
+
+async function pdfText(bytes) {
+  const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
+  const task = pdfjs.getDocument({ data: new Uint8Array(bytes) });
+  const document = await task.promise;
+  const pages = await Promise.all(Array.from({ length: document.numPages }, async (_, index) =>
+    (await (await document.getPage(index + 1)).getTextContent()).items.map(item => item.str).join(" ")));
+  await task.destroy();
+  return pages.join("\n");
+}
+
+async function docxText(bytes) {
+  const yauzl = require("yauzl");
+  return new Promise((resolve, reject) => {
+    yauzl.fromBuffer(bytes, { lazyEntries: true }, (error, zip) => {
+      if (error) return reject(error);
+      let result = "";
+      zip.on("entry", entry => {
+        if (entry.fileName !== "word/document.xml") return zip.readEntry();
+        zip.openReadStream(entry, (streamError, stream) => {
+          if (streamError) return reject(streamError);
+          const chunks = [];
+          stream.on("data", chunk => chunks.push(chunk));
+          stream.on("end", () => { result = Buffer.concat(chunks).toString("utf8"); zip.close(); resolve(result); });
+          stream.on("error", reject);
+        });
+      });
+      zip.on("end", () => resolve(result));
+      zip.on("error", reject);
+      zip.readEntry();
+    });
+  });
+}
 
 test("event participation report uses real guest records without exporting contact numbers", async () => {
   rows("events").set("event-1", {
@@ -72,7 +110,7 @@ test("event participation report uses real guest records without exporting conta
   const filters = service.cleanFilters({ type: "event-participation", eventId: "event-1", participantType: "guest" });
   const reportRows = await service.buildRows(filters);
   assert.equal(reportRows.length, 1);
-  assert.equal(reportRows[0].participantName, "Guest One");
+  assert.match(reportRows[0].participantId, /^MENRO-P-[A-F0-9]{10}$/);
   assert.equal(reportRows[0].quantityPlanted, 5);
   assert.equal(reportRows[0].species, "Narra");
   assert.equal(JSON.stringify(reportRows).includes("09123456789"), false);
@@ -81,15 +119,110 @@ test("event participation report uses real guest records without exporting conta
   assert.match(generated.reportNumber, /^RPT-\d{4}-\d{3,}$/);
   assert.ok(generated.generatedAt.toDate());
   const pdf = await service.generatedPdf(generated.id);
-  assert.equal(pdf.bytes.subarray(0, 8).toString(), "%PDF-1.4");
-  assert.equal(pdf.bytes.includes(Buffer.from("Guest One")), true);
-  assert.equal(pdf.bytes.includes(Buffer.from("09123456789")), false);
+  assert.match(pdf.bytes.subarray(0, 8).toString(), /^%PDF-1\./);
+  const pdfContents = await pdfText(pdf.bytes);
+  assert.match(pdfContents, /MENRO-P-[A-F0-9]{10}/);
+  assert.equal(pdfContents.includes("Guest One"), false);
+  assert.equal(pdfContents.includes("09123456789"), false);
+  const docx = await service.generatedDocx(generated.id);
+  assert.equal(docx.bytes.subarray(0, 2).toString(), "PK");
+  assert.equal(docx.fileName.replace(/\.docx$/, ".pdf"), pdf.fileName);
+  const docxContents = await docxText(docx.bytes);
+  assert.match(docxContents, /MENRO-P-[A-F0-9]{10}/);
+  assert.equal(docxContents.includes("Guest One"), false);
+  assert.equal(docxContents.includes("09123456789"), false);
 });
 
 test("report filters reject unknown types and invalid date ranges", () => {
   assert.throws(() => service.cleanFilters({ type: "invented" }), /Invalid/);
   assert.throws(() => service.cleanFilters({ type: "participant", dateFrom: "2026-09-18", dateTo: "2026-09-17" }), /Invalid/);
   assert.throws(() => service.cleanFilters({ type: "participant", dateFrom: "2026-02-30" }), /Invalid/);
+});
+
+test("all report categories produce matching, valid template-based PDF and editable DOCX files", async () => {
+  const plantingPhoto = await sharp({ create: { width: 24, height: 12, channels: 3, background: "#176b3a" } }).png().toBuffer();
+  const categories = Object.keys(REPORTS);
+  for (const type of categories) {
+    const config = REPORTS[type];
+    const row = Object.fromEntries(config.columns.map(([, key]) => [key, key.toLowerCase().includes("date") ? "2026-09-17" : "Test value"]));
+    Object.assign(row, {
+      reportId: "PLT-2026-001", status: "Verified / Accepted", isVerified: true,
+      quantityPlanted: 4, verifiedQuantity: 4, quantityReleased: 7,
+      totalMonitored: 4, survivingCount: 3, survivalRate: 75,
+      participantId: "MENRO-P-A1B2C3D4E5", periodLabel: "2026-09-14 to 2026-09-20",
+    });
+    const photos = type === "planting-activity" ? [{
+      reportLabel: "PLT-2026-001", participant: "Bulan Youth Organization",
+      plantingDate: "2026-09-17", site: "Site A", barangay: "Zone 1",
+      species: "Narra", quantity: 4, status: "Verified / Accepted",
+      latitude: 12.67, longitude: 123.87, capturedAt: "17 Sep 2026, 9:00:00 am PHT",
+      photoIndex: 0, photoCount: 1, image: plantingPhoto,
+      imageType: "image/png", imageDimensions: { width: 24, height: 12 },
+    }] : [];
+    const report = { id: "test-id", reportNumber: "RPT-2026-001", type,
+      generatedByName: "Authorized Staff", generatedAtDisplay: "17 Sep 2026, 10:00 am PHT",
+      filters: { dateFrom: "2026-09-01", dateTo: "2026-09-30" } };
+    const pdf = await toPdf(report, [row], ["7", "1", "4", "75%"], photos);
+    const docx = await toDocx(report, [row], ["7", "1", "4", "75%"], photos);
+    assert.match(pdf.subarray(0, 8).toString(), /^%PDF-1\./, type);
+    assert.equal(docx.subarray(0, 2).toString(), "PK", type);
+    const [pdfContents, xml] = await Promise.all([pdfText(pdf), docxText(docx)]);
+    assert.ok(pdfContents.includes(config.title), type);
+    assert.ok(xml.includes(config.title), type);
+    assert.ok(pdfContents.includes("RPT-2026-001"), type);
+    assert.ok(xml.includes("RPT-2026-001"), type);
+    if (type === "planting-activity") {
+      assert.ok(pdfContents.includes("PHOTOGRAPHIC"), pdfContents);
+      assert.ok(pdfContents.includes("Bulan Youth Organization"));
+      assert.ok(xml.includes("SUBMITTED PHOTOGRAPHIC EVIDENCE"));
+      assert.ok(docx.includes(Buffer.from("word/media/image1.png")));
+      assert.ok(pdfContents.includes("12.67, 123.87"));
+    }
+  }
+});
+
+test("planting report exports every protected submitted photograph with its matching GPS and capture metadata", async () => {
+  const folder = path.join(UPLOAD_ROOT, "planting-reports", "report-download-test");
+  await fs.mkdir(folder, { recursive: true });
+  try {
+    const images = ["#176b3a", "#17365d"].map(background => sharp({
+      create: { width: 32, height: 16, channels: 3, background },
+    }).png().toBuffer());
+    const buffers = await Promise.all(images);
+    await Promise.all(buffers.map((buffer, index) => fs.writeFile(path.join(folder, `photo-${index}.png`), buffer)));
+    rows("plantingReports").set("photo-report-1", {
+      reportType: "regular", reportNumber: "PLT-2026-880", plantingDate: "2026-09-17",
+      submittedAt: "2026-09-18", participantId: "participant-1", participantName: "Bulan Organization",
+      siteName: "Bulan Eco Park", barangay: "Zone 1", species: "Narra", quantityPlanted: 12,
+      verificationStatus: "Verified", staffReviewStatus: "Accepted",
+      photos: buffers.map((_, index) => ({
+        photoPath: `planting-reports/report-download-test/photo-${index}.png`,
+        latitude: 12.67 + index / 100, longitude: 123.87 + index / 100,
+        metadata: { capturedAt: `2026-09-17T09:0${index}:00+08:00` },
+      })),
+    });
+    const generated = await service.generateReport({
+      type: "planting-activity", dateFrom: "2026-09-01", dateTo: "2026-09-30",
+    }, { uid: "staff-1", fullName: "MENRO Staff" });
+    assert.equal(generated.rowCount, 1);
+    const [pdf, docx] = await Promise.all([
+      service.generatedDocument(generated.id, { role: "staff", uid: "staff-1" }, "pdf"),
+      service.generatedDocument(generated.id, { role: "staff", uid: "staff-1" }, "docx"),
+    ]);
+    const pdfContents = await pdfText(pdf.bytes);
+    const docxContents = await docxText(docx.bytes);
+    assert.match(pdfContents, /Evidence 1 of 2/);
+    assert.match(pdfContents, /Evidence 2 of 2/);
+    assert.match(pdfContents, /12\.67, 123\.87/);
+    assert.match(pdfContents, /12\.68, 123\.88/);
+    assert.match(docxContents, /Evidence 1 of 2/);
+    assert.match(docxContents, /Evidence 2 of 2/);
+    assert.match(docxContents, /Bulan Organization/);
+    assert.equal(docx.bytes.includes(Buffer.from("word/media/")), true);
+  } finally {
+    await fs.rm(folder, { recursive: true, force: true });
+    rows("plantingReports").delete("photo-report-1");
+  }
 });
 
 test("monthly reporting groups only dates backed by real records", async () => {
@@ -99,10 +232,11 @@ test("monthly reporting groups only dates backed by real records", async () => {
   const result = await service.buildRows(service.cleanFilters({
     type: "monthly", dateFrom: "2026-09-01", dateTo: "2026-09-30",
   }));
-  assert.equal(result.length, 1);
-  assert.equal(result[0].period, "2026-09");
-  assert.equal(result[0].quantityReleased, 7);
-  assert.equal(result[0].participantsJoined, 0);
+  assert.equal(result.length, 5);
+  const populatedWeek = result.find(row => row.quantityReleased === 7);
+  assert.equal(populatedWeek.period, "2026-09-14 to 2026-09-20");
+  assert.equal(populatedWeek.quantityReleased, 7);
+  assert.equal(populatedWeek.participantsJoined, 0);
 });
 
 test("tree monitoring report reads the stored survival fields", async () => {

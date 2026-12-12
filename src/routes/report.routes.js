@@ -35,9 +35,12 @@ router.post("/", async (req, res) => {
 
 router.get("/:id/download", async (req, res) => {
   try {
-    const { fileName, bytes } = await reports.generatedPdf(req.params.id);
-    res.setHeader("Content-Type", "application/pdf");
+    const format = String(req.query.format || "pdf").toLowerCase();
+    if (!["pdf", "docx"].includes(format)) return sendError(res, 400, "Choose PDF or DOCX format.");
+    const { fileName, bytes, contentType } = await reports.generatedDocument(req.params.id, req.user, format);
+    res.setHeader("Content-Type", contentType);
     res.setHeader("Content-Disposition", `attachment; filename="${fileName}"`);
+    res.setHeader("Cache-Control", "private, no-store");
     return res.status(200).send(bytes);
   } catch (error) {
     if (error.message === "Generated report not found.") return sendError(res, 404, error.message);
