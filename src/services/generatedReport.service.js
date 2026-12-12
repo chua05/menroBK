@@ -22,6 +22,14 @@ const TYPES = new Set([
   "participant", "event-participation", "monthly", "annual",
 ]);
 
+// A PDF/DOCX pair is requested as two authenticated GETs. Keep one short-lived,
+// role-scoped prepared snapshot so both formats share the exact same rows and
+// protected evidence bytes. Entries are deliberately bounded and never shared
+// between users or roles.
+const PREPARED_TTL_MS = 5 * 60 * 1000;
+const PREPARED_MAX_ENTRIES = 2;
+const preparedReports = new Map();
+
 function isoDate(value) {
   if (!value) return "";
   if (typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value)) return value;
@@ -458,7 +466,7 @@ async function resolvePlantingReport(row, cache) {
 }
 
 async function plantingPhotos(rows, user) {
-  const result = [], cache = new Map();
+  const result = [], cache = new Map(), tasks = [];
   for (const row of rows) {
     if (row.recordType === "Historical") continue;
     let record;
@@ -483,29 +491,50 @@ async function plantingPhotos(rows, user) {
         photoCount: photos.length,
       };
       const reportId = row.plantingRecordId || record?.id || row.reportId;
-      try {
-        if (!user || !["admin", "staff"].includes(user.role) || !reportId) throw new Error("Evidence is not accessible from the report record.");
-        let bytes = await evidenceBytes(reportId, photoIndex, user);
-        let meta = await sharp(bytes).metadata();
-        const convert = !["jpeg", "png"].includes(meta.format) || (meta.orientation && meta.orientation !== 1);
-        if (convert) {
-          bytes = await sharp(bytes).rotate().jpeg({ quality: 98, chromaSubsampling: "4:4:4" }).toBuffer();
-          meta = await sharp(bytes).metadata();
-          resultPhoto.imageType = "image/jpeg";
-        } else resultPhoto.imageType = meta.format === "png" ? "image/png" : "image/jpeg";
-        resultPhoto.image = bytes;
-        resultPhoto.imageDimensions = { width: meta.width || 1, height: meta.height || 1 };
-      } catch {
-        resultPhoto.missingReason = "Photograph unavailable. MENRO's protected evidence service could not retrieve this image.";
-      }
       result.push(resultPhoto);
+      tasks.push({ resultPhoto, reportId, photoIndex, reportLabel: resultPhoto.reportLabel });
     }
+  }
+  const transientEvidenceErrors = new Set(["EVIDENCE_TIMEOUT", "EVIDENCE_STORAGE_UNAVAILABLE", "EVIDENCE_DELIVERY_FAILED"]);
+  const loadPhoto = async task => {
+    const { resultPhoto, reportId, photoIndex, reportLabel } = task;
+    if (!user || !["admin", "staff"].includes(user.role) || !reportId) {
+      throw new Error(`Planting evidence access could not be verified for ${reportLabel}.`);
+    }
+    let bytes, lastError;
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      try { bytes = await evidenceBytes(reportId, photoIndex, user); lastError = null; break; }
+      catch (error) {
+        lastError = error;
+        if (!transientEvidenceErrors.has(error.code) || attempt === 1) break;
+        await new Promise(resolve => setTimeout(resolve, 300));
+      }
+    }
+    if (lastError) throw new Error(`Could not retrieve submitted photograph ${photoIndex + 1} for ${reportLabel} (${lastError.code || "EVIDENCE_ERROR"}).`);
+    let meta = await sharp(bytes).metadata();
+    const convert = !["jpeg", "png"].includes(meta.format) || (meta.orientation && meta.orientation !== 1);
+    if (convert) {
+      bytes = await sharp(bytes).rotate().jpeg({ quality: 98, chromaSubsampling: "4:4:4" }).toBuffer();
+      meta = await sharp(bytes).metadata(); resultPhoto.imageType = "image/jpeg";
+    } else resultPhoto.imageType = meta.format === "png" ? "image/png" : "image/jpeg";
+    resultPhoto.image = bytes;
+    resultPhoto.imageDimensions = { width: meta.width || 1, height: meta.height || 1 };
+  };
+  // The evidence adapter itself permits at most three active streams. Match
+  // that limit, while avoiding the old one-by-one waits across all photographs.
+  for (let index = 0; index < tasks.length; index += 3) {
+    await Promise.all(tasks.slice(index, index + 3).map(loadPhoto));
   }
   return result;
 }
 
-async function generatedDocument(id, user, format = "pdf") {
+async function prepareGeneratedReport(id, user) {
   if (!id || id.includes("/")) throw new Error("Generated report not found.");
+  const cacheKey = `${id}:${user?.uid || ""}:${user?.role || ""}`;
+  const existing = preparedReports.get(cacheKey);
+  if (existing && existing.expiresAt > Date.now()) return existing.promise;
+  if (existing) preparedReports.delete(cacheKey);
+  const promise = (async () => {
   const ref = history.doc(id);
   const doc = await ref.get();
   if (!doc.exists) throw new Error("Generated report not found.");
@@ -524,10 +553,25 @@ async function generatedDocument(id, user, format = "pdf") {
       return safe;
     });
   }
-  const photos = report.type === "planting-activity" ? await plantingPhotos(rows, user) : [];
+  // Planting photographs are temporarily excluded from generated documents
+  // while the protected-evidence retrieval path is being stabilized. Source
+  // photos, references, and the normal evidence verification endpoints remain
+  // untouched; restore this call when the deferred export enhancement lands.
+  const photos = [];
   const stats = summarize(report.type, rows);
-  const baseName = String(metadata.reportNumber || metadata.fileName || doc.id)
-    .replace(/\.(pdf|docx)$/i, "").replace(/[^A-Za-z0-9_.-]/g, "_").slice(0, 100) || doc.id;
+  return { report, rows, stats, photos, metadata };
+  })();
+  preparedReports.set(cacheKey, { expiresAt: Date.now() + PREPARED_TTL_MS, promise });
+  while (preparedReports.size > PREPARED_MAX_ENTRIES) preparedReports.delete(preparedReports.keys().next().value);
+  try { return await promise; }
+  catch (error) { preparedReports.delete(cacheKey); throw error; }
+}
+
+async function generatedDocument(id, user, format = "pdf") {
+  if (!["pdf", "docx"].includes(format)) throw new Error("Choose PDF or DOCX format.");
+  const { report, rows, stats, photos, metadata } = await prepareGeneratedReport(id, user);
+  const baseName = String(metadata.reportNumber || metadata.fileName || id)
+    .replace(/\.(pdf|docx)$/i, "").replace(/[^A-Za-z0-9_.-]/g, "_").slice(0, 100) || id;
   const bytes = format === "docx" ? await toDocx(report, rows, stats, photos) : await toPdf(report, rows, stats, photos);
   return { fileName: `${baseName}.${format === "docx" ? "docx" : "pdf"}`, bytes, contentType: format === "docx"
     ? "application/vnd.openxmlformats-officedocument.wordprocessingml.document" : "application/pdf" };

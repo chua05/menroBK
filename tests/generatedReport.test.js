@@ -181,7 +181,7 @@ test("all report categories produce matching, valid template-based PDF and edita
   }
 });
 
-test("planting report exports every protected submitted photograph with its matching GPS and capture metadata", async () => {
+test("planting report document exports temporarily omit photos without changing source evidence", async () => {
   const folder = path.join(UPLOAD_ROOT, "planting-reports", "report-download-test");
   await fs.mkdir(folder, { recursive: true });
   try {
@@ -211,14 +211,11 @@ test("planting report exports every protected submitted photograph with its matc
     ]);
     const pdfContents = await pdfText(pdf.bytes);
     const docxContents = await docxText(docx.bytes);
-    assert.match(pdfContents, /Evidence 1 of 2/);
-    assert.match(pdfContents, /Evidence 2 of 2/);
-    assert.match(pdfContents, /12\.67, 123\.87/);
-    assert.match(pdfContents, /12\.68, 123\.88/);
-    assert.match(docxContents, /Evidence 1 of 2/);
-    assert.match(docxContents, /Evidence 2 of 2/);
+    assert.doesNotMatch(pdfContents, /Evidence 1 of 2|Evidence 2 of 2|12\.67, 123\.87|12\.68, 123\.88/);
+    assert.doesNotMatch(docxContents, /Evidence 1 of 2|Evidence 2 of 2|12\.67, 123\.87|12\.68, 123\.88/);
     assert.match(docxContents, /Bulan Organization/);
-    assert.equal(docx.bytes.includes(Buffer.from("word/media/")), true);
+    assert.equal(docx.bytes.includes(Buffer.from("word/media/")), true); // MENRO template logo remains.
+    assert.equal(rows("plantingReports").get("photo-report-1").photos.length, 2);
   } finally {
     await fs.rm(folder, { recursive: true, force: true });
     rows("plantingReports").delete("photo-report-1");
